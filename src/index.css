@@ -1,0 +1,92 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #000000;
+    color: #FAFAFA;
+    font-family: 'AWS Diatype', 'Inter', sans-serif;
+    overflow: hidden;
+  }
+}
+
+.purple-btn {
+  background: linear-gradient(135deg, #9147FF 0%, #6D28D9 100%);
+  color: #FAFAFA;
+  border-radius: 9999px;
+  transition: all 0.2s ease;
+}
+
+.purple-btn:hover {
+  box-shadow: 0 0 16px rgba(145, 71, 255, 0.5);
+  transform: translateY(-1px);
+}
+
+.glass-card {
+  background-color: #121218;
+  border: 1px solid #22222E;
+  border-radius: 16px;
+}
+
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: 12px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #8A8A9E;
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+
+.sidebar-item:hover {
+  background-color: #1B1B24;
+  color: #FAFAFA;
+}
+
+.sidebar-item.active {
+  background-color: #1B1B24;
+  color: #9147FF;
+  font-weight: 600;
+}
+
+.underline-input {
+  background: transparent;
+  border-bottom: 1px solid #333344;
+  color: #FFFFFF;
+  padding: 0.5rem 0;
+  outline: none;
+  width: 100%;
+  transition: border-color 0.2s;
+}
+
+.underline-input:focus {
+  border-bottom-color: #9147FF;
+}
+
+.bar-item {
+  transition: height 0.3s ease;
+}
+
+.bar-item:hover {
+  opacity: 0.8;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0A0A0E;
+}
+::-webkit-scrollbar-thumb {
+  background: #22222E;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #9147FF;
+}
