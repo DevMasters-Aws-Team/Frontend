@@ -49,7 +49,11 @@ React Components (render)
 | Métricas CW | `/api/metrics` | useMetrics | MetricsPanel, Charts |
 | Alarmas CW | `/api/alerts` | useAlerts | AlertsTable |
 | Knowledge DB | `/api/knowledge` | useKnowledge | KnowledgeBase |
+<<<<<<< HEAD
 | Diagnósticos | `/api/diagnose` | useDiagnose | TicketDetail |
+=======
+| Diagnósticos | `/api/diagnose` | useDiagnose | CarmenChat |
+>>>>>>> master
 
 ## Configuración del Frontend para MCP
 

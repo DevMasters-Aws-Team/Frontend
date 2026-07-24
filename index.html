@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 <!doctype html>
 <html lang="en">
   <head>
@@ -10,4 +11,54 @@
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
+=======
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kiro | Observabilidad CloudWatch & 16 Microservicios AWS</title>
+  
+  <!-- Icono principal de la aplicación (Carmen AWS Avatar) -->
+  <link rel="icon" type="image/jpeg" href="/assets/img/carmen-agent-avatar.jpeg" />
+  
+  <!-- Tailwind CSS CDN Fallback para estilos inmediatos -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    /**
+     * Configuración del tema personalizado KIRO en Tailwind CSS
+     */
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            kiro: {
+              bg: '#000000',
+              sidebar: '#0A0A0E',
+              card: '#121218',
+              hover: '#1B1B24',
+              border: '#22222E',
+              purple: '#9147FF',
+              secondary: '#C59EFF',
+              text: '#FAFAFA',
+              muted: '#8A8A9E',
+              danger: '#EF4444',
+              warning: '#F59E0B',
+              success: '#10B981',
+              blue: '#3B82F6',
+              cyan: '#06B6D4'
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-black text-white antialiased overflow-hidden selection:bg-purple-600 selection:text-white">
+  <!-- Punto de montaje de la aplicación React -->
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+>>>>>>> master
 </html>
