@@ -17,16 +17,40 @@ export const Sidebar: React.FC = () => {
     >
       <div className="space-y-4">
         
-        {/* Header Sidebar: Alineado a la altura del TopBar (h-12) */}
-        <div className="h-12 flex items-center px-1">
-          <button 
-            onClick={toggleSidebar} 
-            title={isSidebarOpen ? "Ocultar menú" : "Expandir menú"} 
-            className="p-1.5 text-kiro-muted hover:text-white rounded-lg hover:bg-kiro-hover transition-all mx-auto"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
+        {/* Header Sidebar: Avatar de Carmen con borde dorado */}
+        <div className="h-14 flex items-center justify-center px-1 pt-2">
+          {isSidebarOpen ? (
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full border-2 border-yellow-500 overflow-hidden shrink-0 shadow-[0_0_8px_rgba(234,179,8,0.4)]">
+                <img 
+                  src="/assets/img/Animacionv1CarmenIA.gif" 
+                  alt="Carmen AI" 
+                  className="w-full h-full object-cover scale-150"
+                />
+              </div>
+              <div className="overflow-hidden">
+                <p className="text-sm font-bold text-white truncate">Carmen</p>
+                <p className="text-[10px] text-kiro-muted">SRE Agent • Online</p>
+              </div>
+            </div>
+          ) : (
+            <div className="w-9 h-9 rounded-full border-2 border-yellow-500 overflow-hidden shadow-[0_0_8px_rgba(234,179,8,0.4)]">
+              <img 
+                src="/assets/img/Animacionv1CarmenIA.gif" 
+                alt="Carmen AI" 
+                className="w-full h-full object-cover scale-150"
+              />
+            </div>
+          )}
         </div>
+
+        <button 
+          onClick={toggleSidebar} 
+          title={isSidebarOpen ? "Ocultar menú" : "Expandir menú"} 
+          className="w-full flex items-center justify-center p-1.5 text-kiro-muted hover:text-white rounded-lg hover:bg-kiro-hover transition-all"
+        >
+          <Menu className="h-4 w-4" />
+        </button>
 
         <button 
           onClick={() => { switchView('chat'); }} 
