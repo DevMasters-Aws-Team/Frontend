@@ -3,21 +3,12 @@
 ## Estructura de Rutas (React Router)
 
 ```
-<<<<<<< HEAD
-/                       → Dashboard principal (métricas + alertas + servicios)
-=======
 /                       → Chat interactivo con Carmen (Diagnóstico de incidentes)
 /login                  → Pantalla de inicio de sesión
->>>>>>> master
 /services               → Lista detallada de microservicios
 /services/:id           → Detalle de un microservicio
 /alerts                 → Todas las alertas con filtros
 /alerts/:id             → Detalle de alerta con request/response
-<<<<<<< HEAD
-/tickets                → Sistema de tickets
-/tickets/:id            → Detalle de ticket
-=======
->>>>>>> master
 /chaos                  → Panel de Chaos Engineering
 /activity               → Timeline completo de actividad de Kiro
 /knowledge              → Base de conocimiento de errores
@@ -66,6 +57,7 @@
 └─────────────────────────────────────────────────────────────────┘
 ```
 
+
 ## Mapeo a Endpoints del Backend
 
 | Componente Frontend | Endpoint Backend | Método | Hook |
@@ -74,18 +66,9 @@
 | AlertsTable | `/api/alerts` | GET | useAlerts |
 | ServiceStatus | `/api/services` | GET | useServices |
 | ActivityFeed | `/api/logs` | GET (WebSocket futuro) | useActivityFeed |
-<<<<<<< HEAD
-| TicketList | `/api/tickets` | GET | useTickets |
-| TicketDetail | `/api/tickets/:id` | GET | useTicketDetail |
 | ChaosPanel | `/chaos/*` | POST | useChaos |
 | KnowledgeBase | `/api/knowledge` | GET | useKnowledge |
 | DiagnoseAction | `/api/diagnose` | POST | useDiagnose |
-| ResolveAction | `/api/tickets/resolve` | POST | useResolve |
-=======
-| ChaosPanel | `/chaos/*` | POST | useChaos |
-| KnowledgeBase | `/api/knowledge` | GET | useKnowledge |
-| DiagnoseAction | `/api/diagnose` | POST | useDiagnose |
->>>>>>> master
 
 ## Estado de la Aplicación
 
@@ -143,6 +126,7 @@ React Components (re-render automático)
        ▼
 UI actualizada en tiempo real
 ```
+
 
 ## Responsive Design
 

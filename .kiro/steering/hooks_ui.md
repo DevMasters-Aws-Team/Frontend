@@ -143,38 +143,9 @@ function useActivityFeed(options?: { maxItems?: number }): {
 }
 ```
 
-<<<<<<< HEAD
-### 6. useTickets
-**Propósito:** Lista de tickets con estado y filtros.
-
-```typescript
-interface Ticket {
-  id: string;
-  status: 'open' | 'auto_resolved' | 'escalated' | 'closed';
-  service: string;
-  errorType: string;
-  createdAt: string;
-  resolvedAt?: string;
-  resolvedBy?: 'kiro-agent' | 'manual';
-  solution?: object;
-}
-
-function useTickets(options?: { status?: string }): {
-  data: Ticket[];
-  isLoading: boolean;
-  openCount: number;
-  resolvedCount: number;
-}
-```
-
-## Hooks de Mutación (Acciones)
-
-### 7. useDiagnose
-=======
 ## Hooks de Mutación (Acciones)
 
 ### 6. useDiagnose
->>>>>>> master
 **Propósito:** Ejecutar diagnóstico automático de un error.
 
 ```typescript
@@ -189,18 +160,10 @@ interface DiagnosisResult {
   confidence: number;
   solution: string;
   isKnown: boolean;
-<<<<<<< HEAD
-  relatedTickets: string[];
-}
-```
-
-### 8. useChaos
-=======
 }
 ```
 
 ### 7. useChaos
->>>>>>> master
 **Propósito:** Inyectar fallos via Chaos Engineering endpoints.
 
 ```typescript
@@ -221,26 +184,6 @@ interface ChaosResult {
 }
 ```
 
-<<<<<<< HEAD
-### 9. useResolveTicket
-**Propósito:** Auto-resolver un ticket desde el dashboard.
-
-```typescript
-function useResolveTicket(): {
-  resolve: (ticketId: string) => Promise<ResolveResult>;
-  isResolving: boolean;
-}
-
-interface ResolveResult {
-  status: 'auto_resolved' | 'failed';
-  ticketId: string;
-  solution?: object;
-  message: string;
-}
-```
-
-=======
->>>>>>> master
 ## Hooks de UI
 
 ### 10. useRefreshInterval
