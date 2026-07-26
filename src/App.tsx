@@ -8,6 +8,7 @@ import { CarmenChat } from './components/Chat/CarmenChat';
 import { LogsExplorer } from './components/Logs/LogsExplorer';
 import { DashboardView } from './components/Dashboard/DashboardView';
 import { AlertsView } from './components/Alerts/AlertsView';
+import { NotificationToastContainer } from './components/Notifications/NotificationToast';
 
 export const App: React.FC = () => {
   const { isAuthenticated, currentView } = useAppStore();
@@ -38,6 +39,9 @@ export const App: React.FC = () => {
 
       {/* Modal RAG Global */}
       <DocModal />
+
+      {/* Notificaciones Toast */}
+      <NotificationToastContainer />
 
     </div>
   );

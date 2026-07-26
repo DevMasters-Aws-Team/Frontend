@@ -21,9 +21,11 @@ El **Frontend (Dashboard)** es una aplicación web moderna desarrollada con **Re
 Este repositorio contiene la interfaz de usuario. Al igual que el Backend, este proyecto forma parte de la arquitectura de la Hackathon y sirve para validar visualmente la capacidad resolutiva del Agente SRE. La plataforma incluye:
 
 - **Panel de Observabilidad:** Gráficos y tablas en tiempo real con datos de latencia, tráfico y errores.
+- **Gestion de Microservicios:** CRUD completo para agregar/eliminar servicios dinamicamente.
 - **Log de Incidentes:** Historial de alarmas disparadas por EventBridge y CloudWatch.
 - **Kiro's Activity Feed:** Línea de tiempo visualizando cuándo Kiro lee un log, toma una decisión y ejecuta un "Skill" (Lambda).
 - **Simulador de Caos:** Botones en la UI que disparan directamente los endpoints de Chaos del Backend para probar al agente.
+- **Configuracion Admin:** Modales para configurar el sistema y credenciales AWS.
 
 ---
 
@@ -77,7 +79,7 @@ npm install
 npm run dev
 ```
 
-*La aplicación se abrirá por defecto en `http://localhost:5173`.*
+*La aplicación se abrirá por defecto en `http://localhost:3000`.*
 
 ---
 
@@ -94,28 +96,88 @@ La aplicación utiliza variables de entorno (archivo `.env`) para la configuraci
 | `VITE_COGNITO_USER_POOL_ID` | Cognito User Pool ID | — |
 | `VITE_COGNITO_APP_CLIENT_ID` | Cognito App Client ID | — |
 
+### Proxy Configuration (vite.config.ts)
+
+```typescript
+server: {
+  proxy: {
+    '/api': 'http://localhost:8000',      // Backend
+    '/chaos': 'http://localhost:8000',    // Chaos endpoints
+    '/webhook': 'http://localhost:8001',  // Agent webhook
+  }
+}
+```
 
 ---
 
-## 🏗️ Estructura del Proyecto y Metodología (Bootcamp)
+## 🏗️ Funcionalidades Principales
 
-Siguiendo el flujo **Specs Driven Development (SDD)**, antes de escribir los componentes en React, el equipo define el diseño, la lógica y los *hooks* en archivos `.md` dentro de la carpeta `.kiro/` para que la IA programe en modo *Supervised*:
+### Dashboard
+
+- **Metricas dinamicas**: Stats calculados desde la API (no hardcodeados)
+- **Boton de refresh**: Actualizacion manual de datos
+- **Hora en tiempo real**: Reloj que se actualiza cada segundo
+- **Agregar microservicios**: Botón "Add Service" para agregar nuevos servicios
+
+### Gestión de Microservicios
+
+- **CRUD completo**: Crear, leer, actualizar, eliminar servicios
+- **Validación de endpoints**: Verificar si un endpoint está disponible
+- **CloudWatch Log Group**: Configuración opcional para integración AWS
+- **Servicios del sistema**: No se pueden eliminar (solo los agregados por usuario)
+
+### Logs Explorer
+
+- **Filtros por nivel**: INFO, WARN, ERROR
+- **Filtros por servicio**: Busqueda por nombre
+- **Histograma de errores**: Grafico temporal de errores
+- **Boton de refresh**: Actualizacion manual
+
+### Alertas
+
+- **Lista de alertas**: Historial de incidentes
+- **Boton de refresh**: Actualizacion manual
+- **Detalles de severidad**: CRITICAL, HIGH, MEDIUM, LOW
+
+### Administración
+
+- **Configuración del Sistema**: Endpoints, polling, retención, auto-remediación
+- **Credenciales AWS**: Toggle Mock/Real, configuración de región
+
+---
+
+## 🏗️ Estructura del Proyecto
 
 ```text
 Frontend/
-├── 📂 .kiro/steering/                # Fase de Setup / SDD (Definiciones en Markdown)
-│   ├── global_steering.md            # Convenciones React/TS, paleta dark mode, accesibilidad AA
-│   ├── architecture_specs.md         # Rutas, diagrama componentes, estado React Query/Zustand
-│   ├── components.md                 # Spec de componentes: MetricsPanel, AlertsTable, ChaosPanel, ActivityFeed
-│   ├── hooks_ui.md                   # Custom Hooks: useMetrics, useAlerts, useKiroStatus, useChaos
-│   └── mcp.md                        # Integración con backend MCP, configuración API
+├── 📂 .kiro/steering/                # Fase de Setup / SDD
+│   ├── global_steering.md            # Convenciones React/TS
+│   ├── architecture_specs.md         # Rutas, diagrama componentes
+│   ├── components.md                 # Spec de componentes
+│   ├── hooks_ui.md                   # Custom Hooks
+│   └── mcp.md                        # Integración con backend
 │
 ├── 📂 src/                           # ⚙️ Código Fuente
-│   ├── 📂 components/                # Componentes React (Dashboard, Charts, Chaos, Tickets, Layout)
+│   ├── 📂 components/                # Componentes React
+│   │   ├── 📂 Dashboard/             # DashboardView, MicroserviceCard
+│   │   ├── 📂 Logs/                  # LogsExplorer, LogsHistogram
+│   │   ├── 📂 Alerts/                # AlertsView
+│   │   ├── 📂 Admin/                 # SystemConfigModal, AWSCredentialsModal, AddServiceModal
+│   │   ├── 📂 Layout/                # Header, Sidebar
+│   │   ├── 📂 Chat/                  # CarmenChat
+│   │   ├── 📂 Login/                 # LoginScreen
+│   │   └── 📂 Modals/                # DocModal
 │   ├── 📂 hooks/                     # Custom Hooks de React
+│   │   ├── useMetrics.ts             # Hook para microservicios
+│   │   ├── useCloudWatchLogs.ts      # Hook para logs
+│   │   └── useAlerts.ts             # Hook para alertas
 │   ├── 📂 services/                  # API services (axios)
-│   ├── 📂 stores/                    # Zustand stores (estado UI global)
+│   │   └── cloudwatchService.ts      # Llamadas a la API
+│   ├── 📂 stores/                    # Zustand stores
+│   │   └── appStore.ts              # Estado UI global
 │   ├── 📂 types/                     # TypeScript interfaces
+│   │   ├── metrics.ts               # Tipos de microservicios
+│   │   └── logs.ts                  # Tipos de logs
 │   ├── 📂 utils/                     # Formatters y constantes
 │   ├── App.tsx                       # Root component con Router
 │   └── main.tsx                      # Entry point
@@ -130,15 +192,75 @@ Frontend/
 
 ---
 
-## 🔧 Desarrollo y Pruebas (Construir en Equipo + PRs)
+## 📡 Endpoints del Backend (API)
 
-El desarrollo del Dashboard colaborativo funciona así:
+El Frontend consume los siguientes endpoints:
 
-1. El Agente (Kiro) lee los `.md` en `.kiro/` para entender el sistema de diseño y las rutas.
-2. Trabaja en tu rama de `feat/nombre-componente`.
-3. Kiro trabajará en modo **Supervised** generando los componentes en `src/components/`.
-4. Al terminar, el **Git Hook** de pre-commit validará el linting y los tests de UI de forma automática.
-5. Genera el mensaje de commit con IA, haz *push* y abre un PR describiendo los cambios basados en el spec.
+### Microservicios
+
+| Endpoint | Método | Descripción |
+|----------|--------|-------------|
+| `/api/services` | GET | Lista todos los microservicios |
+| `/api/services` | POST | Agrega un nuevo microservicio |
+| `/api/services/validate` | POST | Valida si un endpoint está disponible |
+| `/api/services/{name}` | DELETE | Elimina un servicio |
+
+### Logs
+
+| Endpoint | Método | Descripción |
+|----------|--------|-------------|
+| `/api/logs` | GET | Consultar logs (con filtros) |
+| `/api/logs?level=ERROR` | GET | Filtrar por nivel |
+| `/api/logs?service=payment-service` | GET | Filtrar por servicio |
+
+### Alertas
+
+| Endpoint | Método | Descripción |
+|----------|--------|-------------|
+| `/api/alerts` | GET | Obtener alertas activas |
+| `/api/alerts` | POST | Crear nueva alerta |
+
+### Simulador
+
+| Endpoint | Método | Descripción |
+|----------|--------|-------------|
+| `/api/simulator/start` | POST | Iniciar generador de tráfico |
+| `/api/simulator/stop` | POST | Detener generador |
+| `/api/simulator/generate-burst` | POST | Generar ráfaga de logs |
+
+---
+
+## 🔄 Integracion con Backend y Agent
+
+```text
+┌─────────────────────────────────────────────────────────────────┐
+│  FLUJO DE INTEGRACION                                            │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  Frontend (localhost:3000)                                       │
+│  └── Consulta Backend via API                                   │
+│      ├── GET /api/services (lista servicios)                    │
+│      ├── POST /api/services (agrega servicio)                   │
+│      ├── GET /api/logs (obtiene logs)                           │
+│      └── GET /api/alerts (obtiene alertas)                      │
+│                                                                  │
+│  Frontend → Agent (localhost:8001)                               │
+│  └── Via proxy /webhook                                         │
+│      └── POST /webhook/chaos (simula fallo)                     │
+│                                                                  │
+│  Backend (localhost:8000)                                        │
+│  └── Genera logs y metricas                                     │
+│      └── Envía a CloudWatch (o genera en memoria)               │
+│                                                                  │
+│  Agent (localhost:8001)                                          │
+│  └── Procesa alertas y retorna diagnosticos                    │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 🧪 Desarrollo y Pruebas
 
 ### Comandos manuales:
 ```bash
@@ -150,8 +272,13 @@ npm run lint
 
 # Correr tests de UI
 npm run test
-```
 
+# Build de produccion
+npm run build
+
+# Preview de produccion
+npm run preview
+```
 
 ---
 
@@ -166,6 +293,29 @@ docker build -t kiro-frontend-ui .
 # Ejecutar contenedor
 docker run -p 80:80 kiro-frontend-ui
 ```
+
+---
+
+## 📱 Funcionalidades del UI
+
+### Botones de Actualización
+
+Todas las vistas incluyen botones de refresh para actualización manual:
+
+- **Dashboard**: Botón "Actualizar" con ícono de refresh
+- **Logs**: Botón "Actualizar" + selector de rango temporal
+- **Alerts**: Botón "Actualizar"
+
+### Hora en Tiempo Real
+
+Todas las vistas muestran la hora actual que se actualiza cada segundo.
+
+### Modal de Agregar Servicio
+
+1. Click en "Add Service" en el Dashboard
+2. Ingresar datos del microservicio (nombre, endpoint, URL base)
+3. Validar endpoint (opcional)
+4. Guardar - el servicio aparece automáticamente en el Dashboard
 
 ---
 
@@ -195,7 +345,7 @@ docker run -p 80:80 kiro-frontend-ui
 </td>
 <td align="center" width="150">
 <sub><b>Jesus</b></sub><br />
-<a href="#"><img src="https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white" /></a>
+<a href="#"><img src="https://.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white" /></a>
 <a href="#"><img src="https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white" /></a>
 </td>
 </tr>
@@ -212,5 +362,9 @@ Este proyecto es desarrollado para la Hackathon.
 <div align="center">
 
 **Desarrollado con ❤️ por DevMasters AWS Team**
+
+[![Agent](https://img.shields.io/badge/🔗%20Agent-Repo-blue?style=for-the-badge)](https://github.com/DevMasters-Aws-Team/kiro-sre-Monitor-Agent/)
+[![Backend](https://img.shields.io/badge/🔗%20Backend-Repo-green?style=for-the-badge)](https://github.com/DevMasters-Aws-Team/Backend)
+[![Frontend](https://img.shields.io/badge/🔗%20Frontend-Repo-61DAFB?style=for-the-badge)](https://github.com/DevMasters-Aws-Team/Frontend)
 
 </div>

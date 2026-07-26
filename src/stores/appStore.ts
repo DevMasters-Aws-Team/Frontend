@@ -3,6 +3,15 @@ import { DocItem } from '../types/docs';
 
 export type AppView = 'chat' | 'logs' | 'dashboard' | 'alerts';
 
+export interface Notification {
+  id: string;
+  type: 'info' | 'success' | 'warning' | 'error';
+  title: string;
+  message: string;
+  timestamp: number;
+  read: boolean;
+}
+
 export interface AppState {
   // Estado de Autenticación
   isAuthenticated: boolean;
@@ -12,6 +21,17 @@ export interface AppState {
   // Estado del Agente Carmen AWS
   isAgentActive: boolean;
   toggleAgentStatus: () => void;
+
+  // Sonidos de notificación
+  soundsEnabled: boolean;
+  toggleSounds: () => void;
+
+  // Notificaciones
+  notifications: Notification[];
+  addNotification: (notification: Omit<Notification, 'id' | 'timestamp' | 'read'>) => void;
+  markNotificationRead: (id: string) => void;
+  clearNotifications: () => void;
+  unreadCount: () => number;
 
   // Navegación
   currentView: AppView;
@@ -66,6 +86,41 @@ export const useAppStore = create<AppState>((set, get) => ({
     const nextState = !get().isAgentActive;
     console.info('[Store] Estado de Carmen Agente AWS cambiado a:', nextState ? 'ACTIVO (Verde)' : 'INACTIVO (Rojo)');
     set({ isAgentActive: nextState });
+  },
+
+  // Sonidos de notificación
+  soundsEnabled: true,
+  toggleSounds: () => {
+    const nextState = !get().soundsEnabled;
+    console.info('[Store] Sonidos de notificación:', nextState ? 'ACTIVADOS' : 'DESACTIVADOS');
+    set({ soundsEnabled: nextState });
+  },
+
+  // Notificaciones
+  notifications: [],
+  addNotification: (notification) => {
+    const newNotification: Notification = {
+      ...notification,
+      id: 'notif_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+      timestamp: Date.now(),
+      read: false,
+    };
+    console.info('[Store] Nueva notificación:', notification.title);
+    set({ notifications: [newNotification, ...get().notifications].slice(0, 50) }); // Max 50 notificaciones
+  },
+  markNotificationRead: (id) => {
+    set({
+      notifications: get().notifications.map(n => 
+        n.id === id ? { ...n, read: true } : n
+      )
+    });
+  },
+  clearNotifications: () => {
+    console.info('[Store] Limpiando todas las notificaciones');
+    set({ notifications: [] });
+  },
+  unreadCount: () => {
+    return get().notifications.filter(n => !n.read).length;
   },
 
   // Navegación

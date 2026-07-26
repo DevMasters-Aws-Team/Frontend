@@ -1,22 +1,22 @@
-import React from 'react';
-import { Bell } from 'lucide-react';
+import React, { useState } from 'react';
+import { Volume2, VolumeX } from 'lucide-react';
 import { useAppStore } from '../../stores/appStore';
+import { SystemConfigModal } from '../Admin/SystemConfigModal';
+import { AWSCredentialsModal } from '../Admin/AWSCredentialsModal';
+import { NotificationBell } from '../Notifications/NotificationBell';
 
 /**
  * Componente Header: Renderiza el badge del Agente Carmen AWS, 
  * la campana de alertas e incidencias y el perfil del usuario DevMasters.
  */
 export const Header: React.FC = () => {
-  const { isAgentActive, toggleAgentStatus, switchView } = useAppStore();
+  const { isAgentActive, toggleAgentStatus, soundsEnabled, toggleSounds } = useAppStore();
+  const [showConfig, setShowConfig] = useState(false);
+  const [showCredentials, setShowCredentials] = useState(false);
 
   const handleToggleAgent = () => {
     console.info('[CarmenAgent] Alternando estado activo/inactivo del Agente AWS');
     toggleAgentStatus();
-  };
-
-  const handleOpenAlerts = () => {
-    console.info('[Navigation] Navegando a la vista de Alertas de Incidencias');
-    switchView('alerts');
   };
 
   return (
@@ -39,15 +39,25 @@ export const Header: React.FC = () => {
         <span className="text-xs font-bold text-white hidden sm:inline">Carmen AWS</span>
       </div>
 
-      {/* Campana de Alertas */}
-      <button 
-        onClick={handleOpenAlerts} 
-        className="relative p-1.5 text-kiro-muted hover:text-white rounded-lg hover:bg-kiro-hover transition-all" 
-        title="Alertas de Incidencias"
+      {/* Botón de Sonidos */}
+      <button
+        onClick={toggleSounds}
+        className={`p-1.5 rounded-lg transition-all ${
+          soundsEnabled
+            ? 'text-kiro-success hover:bg-kiro-success/20'
+            : 'text-kiro-muted hover:bg-kiro-hover'
+        }`}
+        title={soundsEnabled ? 'Sonidos activados (clic para desactivar)' : 'Sonidos desactivados (clic para activar)'}
       >
-        <Bell className="h-5 w-5" />
-        <span className="absolute top-1 right-1 w-2 h-2 bg-kiro-danger rounded-full animate-ping"></span>
+        {soundsEnabled ? (
+          <Volume2 className="h-5 w-5" />
+        ) : (
+          <VolumeX className="h-5 w-5" />
+        )}
       </button>
+
+      {/* Campana de Notificaciones */}
+      <NotificationBell />
 
       {/* BADGE DE PERFIL DE USUARIO */}
       <div className="relative group">
@@ -69,12 +79,25 @@ export const Header: React.FC = () => {
             <span className="text-[9px] bg-kiro-purple/20 text-kiro-secondary px-1.5 py-0.5 rounded font-mono font-bold mt-1 inline-block">Rol: Senior SRE Engineer</span>
           </div>
           <div className="text-[11px] space-y-1">
-            <div className="text-kiro-muted hover:text-white cursor-pointer py-1">⚙️ Configuración del Sistema</div>
-            <div className="text-kiro-muted hover:text-white cursor-pointer py-1">🔑 Claves de API AWS</div>
+            <div 
+              onClick={() => setShowConfig(true)}
+              className="text-kiro-muted hover:text-white cursor-pointer py-1"
+            >
+              ⚙️ Configuración del Sistema
+            </div>
+            <div 
+              onClick={() => setShowCredentials(true)}
+              className="text-kiro-muted hover:text-white cursor-pointer py-1"
+            >
+              🔑 Claves de API AWS
+            </div>
           </div>
         </div>
       </div>
 
+      {/* Modales */}
+      <SystemConfigModal isOpen={showConfig} onClose={() => setShowConfig(false)} />
+      <AWSCredentialsModal isOpen={showCredentials} onClose={() => setShowCredentials(false)} />
     </div>
   );
 };

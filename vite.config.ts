@@ -13,6 +13,14 @@ export default defineConfig({
       '/chaos': {
         target: 'http://localhost:8000',
         changeOrigin: true,
+      },
+      '/webhook': {
+        target: 'http://localhost:8001',
+        changeOrigin: true,
+      },
+      '/chat': {
+        target: 'http://localhost:8001',
+        changeOrigin: true,
       }
     }
   },

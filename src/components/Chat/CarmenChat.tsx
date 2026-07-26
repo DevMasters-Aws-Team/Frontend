@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Paperclip, Send } from 'lucide-react';
+import { Paperclip, Send, Loader2 } from 'lucide-react';
 import { useAppStore } from '../../stores/appStore';
+import { useNotificationSound } from '../../hooks/useNotificationSound';
 import { AttachedDocsPills } from './AttachedDocsPills';
 
 interface ChatMessage {
@@ -8,6 +9,7 @@ interface ChatMessage {
   sender: 'user' | 'carmen';
   text: string;
   docsApplied?: string[];
+  source?: 'llm' | 'fallback';
 }
 
 /**
@@ -16,18 +18,21 @@ interface ChatMessage {
  */
 export const CarmenChat: React.FC = () => {
   const { openDocModal, attachedDocs } = useAppStore();
+  const { playSound } = useNotificationSound();
   const [inputText, setInputText] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'init-1',
       sender: 'carmen',
-      text: 'Hola. Puedes adjuntar un documento con el botón del clip 📎 o realizar directamente tus preguntas sobre tus 16 microservicios AWS.'
+      text: 'Hola. Puedes adjuntar un documento con el botón del clip 📎 o realizar directamente tus preguntas sobre tus microservicios AWS.',
+      source: 'fallback'
     }
   ]);
 
-  const handleSend = () => {
+  const handleSend = async () => {
     const text = inputText.trim();
-    if (!text) return;
+    if (!text || isLoading) return;
 
     console.info('[CarmenChat] Enviando mensaje de usuario con', attachedDocs.length, 'documentos adjuntos:', text);
 
@@ -43,22 +48,58 @@ export const CarmenChat: React.FC = () => {
 
     setMessages((prev) => [...prev, newUserMsg]);
     setInputText('');
+    setIsLoading(true);
 
-    // Simulación de respuesta RAG de Carmen
-    setTimeout(() => {
-      console.info('[CarmenChat] Respuesta recibida de Carmen Agente AWS SRE');
+    try {
+      // Call Agent chat endpoint
+      const response = await fetch('/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: text,
+          context: docNames.length > 0 ? `Documentos adjuntos: ${docNames.join(', ')}` : undefined,
+          history: messages.slice(-6).map(m => ({
+            role: m.sender === 'user' ? 'user' : 'assistant',
+            content: m.text
+          }))
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('Error al conectar con Carmen');
+      }
+
+      const data = await response.json();
+      
+      console.info('[CarmenChat] Respuesta recibida de Carmen:', data.source);
+      playSound('alert', 0.4);
+      
       const carmenMsgId = 'car_' + Date.now();
-      const docStr = docNames.length > 0 ? docNames.join(', ') : 'Arquitectura General Backend';
 
       const newCarmenMsg: ChatMessage = {
         id: carmenMsgId,
         sender: 'carmen',
-        text: `Procesando consulta "${text}" tomando como base la documentación adjunta: ${docStr}.`,
-        docsApplied: docNames
+        text: data.response,
+        docsApplied: docNames,
+        source: data.source
       };
 
       setMessages((prev) => [...prev, newCarmenMsg]);
-    }, 450);
+    } catch (error) {
+      console.error('[CarmenChat] Error:', error);
+      playSound('error', 0.5);
+      
+      const errorMsg: ChatMessage = {
+        id: 'err_' + Date.now(),
+        sender: 'carmen',
+        text: 'Lo siento, hubo un error al procesar tu consulta. Por favor, intenta de nuevo.',
+        source: 'fallback'
+      };
+      
+      setMessages((prev) => [...prev, errorMsg]);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -100,8 +141,19 @@ export const CarmenChat: React.FC = () => {
                   className="w-7 h-7 rounded-full object-cover border border-kiro-border shrink-0" 
                 />
                 <div className="glass-card p-4 rounded-2xl max-w-2xl text-xs space-y-2">
-                  <p className="font-bold text-kiro-secondary">Carmen Agente SRE</p>
-                  <p className="text-kiro-text">{msg.text}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="font-bold text-kiro-secondary">Carmen Agente SRE</p>
+                    {msg.source && (
+                      <span className={`text-[9px] px-1.5 py-0.5 rounded ${
+                        msg.source === 'llm' 
+                          ? 'bg-kiro-success/20 text-kiro-success' 
+                          : 'bg-kiro-warning/20 text-kiro-warning'
+                      }`}>
+                        {msg.source === 'llm' ? '🧠 LLM' : '⚙️ Reglas'}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-kiro-text whitespace-pre-wrap">{msg.text}</p>
                   {msg.docsApplied && msg.docsApplied.length > 0 && (
                     <div className="bg-black p-3 rounded-lg border border-kiro-border font-mono text-[11px] text-gray-300">
                       [Documentación Aplicada] {msg.docsApplied.join(', ')}
@@ -138,9 +190,14 @@ export const CarmenChat: React.FC = () => {
           
           <button 
             onClick={handleSend} 
-            className="w-8 h-8 rounded-full bg-kiro-purple hover:bg-purple-700 text-white flex items-center justify-center transition-all shrink-0"
+            disabled={isLoading || !inputText.trim()}
+            className="w-8 h-8 rounded-full bg-kiro-purple hover:bg-purple-700 text-white flex items-center justify-center transition-all shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <Send className="h-4 w-4" />
+            {isLoading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Send className="h-4 w-4" />
+            )}
           </button>
         </div>
       </div>
