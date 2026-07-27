@@ -40,7 +40,18 @@ export const LogsTable: React.FC<LogsTableProps> = ({ logs }) => {
 
               return (
                 <tr key={idx} className="hover:bg-kiro-hover/50 transition-colors">
-                  <td className="p-3 text-kiro-muted whitespace-nowrap">{item.time}</td>
+                  <td className="p-3 text-kiro-muted whitespace-nowrap">
+                    {(() => {
+                      try {
+                        const date = item.timestamp ? new Date(item.timestamp) : null;
+                        return (!date || isNaN(date.getTime()))
+                          ? item.time
+                          : date.toLocaleTimeString('es-PE', { hour12: false });
+                      } catch {
+                        return item.time;
+                      }
+                    })()}
+                  </td>
                   <td className="p-3 font-bold text-white whitespace-nowrap">{item.service}</td>
                   <td className="p-3 whitespace-nowrap"><span className={`px-2 py-0.5 rounded text-[10px] font-mono ${methodBadge}`}>{item.method}</span></td>
                   <td className="p-3 whitespace-nowrap"><span className={`px-2 py-0.5 rounded text-[10px] font-mono ${statusBadge}`}>{item.status}</span></td>

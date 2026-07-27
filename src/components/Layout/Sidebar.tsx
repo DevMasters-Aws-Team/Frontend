@@ -102,15 +102,7 @@ export const Sidebar: React.FC = () => {
         {isSidebarOpen && (
           <div className="pt-3 border-t border-kiro-border space-y-1">
             <p className="text-[10px] font-bold text-kiro-muted uppercase tracking-wider px-2 mb-1">Historial de Consultas</p>
-            <div onClick={() => handleNav('chat')} className="sidebar-item text-xs py-1.5 truncate">
-              💬 Consultar sales-service (10m)
-            </div>
-            <div onClick={() => handleNav('chat')} className="sidebar-item text-xs py-1.5 truncate">
-              💬 Latencia biometric-service (Ayer)
-            </div>
-            <div onClick={() => handleNav('chat')} className="sidebar-item text-xs py-1.5 truncate">
-              💬 Timeout DB DynamoDB (2 días)
-            </div>
+            {/* Se generará dinámicamente en el futuro */}
           </div>
         )}
 

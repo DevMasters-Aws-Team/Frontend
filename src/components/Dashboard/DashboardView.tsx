@@ -8,14 +8,19 @@ import { useAppStore } from '../../stores/appStore';
 import { RefreshCw, Plus } from 'lucide-react';
 
 export const DashboardView: React.FC = () => {
-  const { services, isLoading, refetch } = useMetrics();
+  const { services, isLoading, refetch } = useMetrics(false);
   const { addNotification } = useAppStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [currentTime, setCurrentTime] = useState(new Date());
   const [showAddServiceModal, setShowAddServiceModal] = useState(false);
+  
+  // Estado para filtrado rápido por estado de salud
+  const [activeStatusFilter, setActiveStatusFilter] = useState<string | null>(null);
+
   const { playSound } = useNotificationSound();
   const prevDownCountRef = useRef<number>(0);
   const prevServicesCountRef = useRef<number>(0);
+  const isInitialMount = useRef<boolean>(true);
 
   // Update time every second
   useEffect(() => {
@@ -23,28 +28,37 @@ export const DashboardView: React.FC = () => {
     return () => clearInterval(timer);
   }, []);
 
-  // Play sound and show notification when services go down
+  // Monitor sound triggers for service states
   useEffect(() => {
-    const downCount = services.filter(s => s.status === 'down').length;
-    if (downCount > prevDownCountRef.current && prevDownCountRef.current >= 0) {
-      playSound('error', 0.7);
-      
-      // Find the down services
-      const downServices = services.filter(s => s.status === 'down');
-      if (downServices.length > 0) {
-        const service = downServices[0];
-        addNotification({
-          type: 'error',
-          title: `Servicio caído: ${service.title}`,
-          message: `El servicio ${service.name} ha dejado de responder. Latencia actual: ${service.latency}`,
-        });
+    const downServices = services.filter(s => s.status === 'down');
+    
+    if (isInitialMount.current) {
+      if (services.length > 0) {
+        prevDownCountRef.current = downServices.length;
+        prevServicesCountRef.current = services.length;
+        isInitialMount.current = false;
       }
+      return;
     }
-    prevDownCountRef.current = downCount;
+
+    if (downServices.length > prevDownCountRef.current) {
+      playSound('alert', 0.8);
+      
+      const newDown = downServices.find(s => !services.find(prev => prev.name === s.name && prev.status === 'down'));
+      addNotification({
+        type: 'error',
+        title: 'Servicio Caído Detectado',
+        message: `El servicio "${newDown?.title || 'Desconocido'}" ha reportado un error de conexión (500).`,
+      });
+    }
+    prevDownCountRef.current = downServices.length;
   }, [services, playSound, addNotification]);
 
   // Play sound and show notification when new service is added
   useEffect(() => {
+    if (isInitialMount.current) {
+      return;
+    }
     if (services.length > prevServicesCountRef.current && prevServicesCountRef.current > 0) {
       playSound('success', 0.5);
       
@@ -57,11 +71,20 @@ export const DashboardView: React.FC = () => {
     prevServicesCountRef.current = services.length;
   }, [services.length, playSound, addNotification]);
 
-  const filteredServices = services.filter((s) =>
-    s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    s.endpoint.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Filtrado de servicios reactivo y acumulativo
+  const filteredServices = services.filter((s) => {
+    // 1. Filtro por barra de búsqueda
+    const matchesSearch = s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      s.endpoint.toLowerCase().includes(searchQuery.toLowerCase());
+
+    if (!matchesSearch) return false;
+
+    // 2. Filtro rápido por estado de salud
+    if (activeStatusFilter && s.status !== activeStatusFilter) return false;
+
+    return true;
+  });
 
   // Calculate dynamic stats from actual services
   const stats = {
@@ -98,7 +121,7 @@ export const DashboardView: React.FC = () => {
             className="flex items-center gap-2 bg-kiro-success/20 hover:bg-kiro-success/30 text-kiro-success px-4 py-2 rounded-xl text-xs font-bold transition-all"
           >
             <Plus className="h-4 w-4" />
-            Add Service
+            Agregar Servicio
           </button>
           <button
             onClick={handleRefresh}
@@ -111,27 +134,47 @@ export const DashboardView: React.FC = () => {
         </div>
       </div>
 
-      {/* Dynamic Summary Cards */}
+      {/* Dynamic Summary Cards Clickables (Actúan como Filtro de Dashboard) */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        <div className="glass-card p-3.5 space-y-1">
+        <div
+          onClick={() => setActiveStatusFilter(null)}
+          className={`glass-card p-3.5 space-y-1 cursor-pointer transition-all hover:border-kiro-purple/50 hover:bg-kiro-purple/5 ${
+            activeStatusFilter === null ? 'border border-kiro-purple bg-kiro-purple/5 scale-[1.01] shadow-lg shadow-kiro-purple/5' : ''
+          }`}
+        >
           <p className="text-[10px] text-kiro-muted uppercase font-bold tracking-wider">Total Microservicios</p>
           <p className="text-lg font-mono font-bold text-white">{stats.total}</p>
-          <p className="text-[9px] text-kiro-muted">Endpoints monitoreados</p>
+          <p className="text-[9px] text-kiro-muted">Ver todos los servicios</p>
         </div>
 
-        <div className="glass-card p-3.5 space-y-1 border-kiro-success/40">
+        <div
+          onClick={() => setActiveStatusFilter('ok')}
+          className={`glass-card p-3.5 space-y-1 cursor-pointer transition-all hover:border-kiro-success/60 hover:bg-kiro-success/5 ${
+            activeStatusFilter === 'ok' ? 'border border-kiro-success bg-kiro-success/5 scale-[1.01] shadow-lg shadow-kiro-success/5' : 'border-kiro-success/40'
+          }`}
+        >
           <p className="text-[10px] text-kiro-muted uppercase font-bold tracking-wider">Saludables (OK)</p>
           <p className="text-lg font-mono font-bold text-kiro-success">{stats.ok}</p>
           <p className="text-[9px] text-kiro-muted">Status 200 OK</p>
         </div>
 
-        <div className="glass-card p-3.5 space-y-1 border-kiro-warning/40">
+        <div
+          onClick={() => setActiveStatusFilter('warn')}
+          className={`glass-card p-3.5 space-y-1 cursor-pointer transition-all hover:border-kiro-warning/60 hover:bg-kiro-warning/5 ${
+            activeStatusFilter === 'warn' ? 'border border-kiro-warning bg-kiro-warning/5 scale-[1.01] shadow-lg shadow-kiro-warning/5' : 'border-kiro-warning/40'
+          }`}
+        >
           <p className="text-[10px] text-kiro-muted uppercase font-bold tracking-wider">Advertencia (WARN)</p>
           <p className="text-lg font-mono font-bold text-kiro-warning">{stats.warn}</p>
           <p className="text-[9px] text-kiro-muted">Latencia elevada</p>
         </div>
 
-        <div className="glass-card p-3.5 space-y-1 border-kiro-danger/40">
+        <div
+          onClick={() => setActiveStatusFilter('down')}
+          className={`glass-card p-3.5 space-y-1 cursor-pointer transition-all hover:border-kiro-danger/70 hover:bg-kiro-danger/5 ${
+            activeStatusFilter === 'down' ? 'border border-kiro-danger bg-kiro-danger/5 scale-[1.01] shadow-lg shadow-kiro-danger/5' : 'border-kiro-danger/40'
+          }`}
+        >
           <p className="text-[10px] text-kiro-muted uppercase font-bold tracking-wider">Caídos (DOWN)</p>
           <p className="text-lg font-mono font-bold text-kiro-danger">{stats.down}</p>
           <p className="text-[9px] text-kiro-danger font-bold">
@@ -160,6 +203,64 @@ export const DashboardView: React.FC = () => {
           placeholder="Buscar microservicio por nombre o endpoint (ej: sales-service, login, /pay)..."
           className="w-full bg-kiro-card border border-kiro-border rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-kiro-purple transition-all"
         />
+      </div>
+
+      {/* Consola de Filtros Rápidos de Salud */}
+      <div className="glass-card p-4 space-y-3">
+        <div className="flex justify-between items-center">
+          <h3 className="text-xs font-bold text-white uppercase tracking-wider">Consola de Filtros de Salud</h3>
+          {activeStatusFilter && (
+            <button
+              onClick={() => setActiveStatusFilter(null)}
+              className="text-[10px] text-kiro-purple hover:underline"
+            >
+              Limpiar filtro de salud
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            onClick={() => setActiveStatusFilter(null)}
+            className={`px-3 py-1 rounded-lg text-[10px] font-medium transition-all ${
+              activeStatusFilter === null
+                ? 'bg-kiro-purple text-white shadow-lg'
+                : 'bg-kiro-card border border-kiro-border text-kiro-muted hover:border-kiro-purple/40 hover:text-white'
+            }`}
+          >
+            Todos ({stats.total})
+          </button>
+          <button
+            onClick={() => setActiveStatusFilter('ok')}
+            className={`px-3 py-1 rounded-lg text-[10px] font-medium border transition-all ${
+              activeStatusFilter === 'ok'
+                ? 'bg-kiro-success/20 text-kiro-success border-kiro-success/40 shadow-md'
+                : 'bg-kiro-card border border-kiro-border text-kiro-muted hover:border-kiro-success/40 hover:text-kiro-success'
+            }`}
+          >
+            ✓ Saludables ({stats.ok})
+          </button>
+          <button
+            onClick={() => setActiveStatusFilter('warn')}
+            className={`px-3 py-1 rounded-lg text-[10px] font-medium border transition-all ${
+              activeStatusFilter === 'warn'
+                ? 'bg-kiro-warning/20 text-kiro-warning border-kiro-warning/40 shadow-md'
+                : 'bg-kiro-card border border-kiro-border text-kiro-muted hover:border-kiro-warning/40 hover:text-kiro-warning'
+            }`}
+          >
+            ⚠ Advertencias ({stats.warn})
+          </button>
+          <button
+            onClick={() => setActiveStatusFilter('down')}
+            className={`px-3 py-1 rounded-lg text-[10px] font-medium border transition-all ${
+              activeStatusFilter === 'down'
+                ? 'bg-kiro-danger/25 text-kiro-danger border-kiro-danger/55 shadow-md'
+                : 'bg-kiro-card border border-kiro-border text-kiro-muted hover:border-kiro-danger/40 hover:text-kiro-danger'
+            }`}
+          >
+            ✗ Caídos ({stats.down})
+          </button>
+        </div>
       </div>
 
       {/* Microservices Grid */}

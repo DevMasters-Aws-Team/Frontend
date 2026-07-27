@@ -1,11 +1,36 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { CloudWatchLogEntry } from '../../types/logs';
 
 interface LogsHistogramProps {
   logs: CloudWatchLogEntry[];
 }
 
+const MICROSERVICES = [
+  'login-service',
+  'biometric-service',
+  'product-service',
+  'inventory-service',
+  'address-validation-service',
+  'purchase-service',
+  'sales-service',
+  'email-service'
+];
+
+export const SERVICE_COLORS: Record<string, string> = {
+  'login-service': '#A855F7',               // Morado
+  'biometric-service': '#3B82F6',           // Azul
+  'product-service': '#10B981',             // Verde
+  'inventory-service': '#14B8A6',           // Turquesa
+  'address-validation-service': '#F59E0B',  // Naranja
+  'purchase-service': '#EC4899',            // Rosado
+  'sales-service': '#06B6D4',               // Cyan
+  'email-service': '#84CC16',               // Lima
+  'unknown': '#6B7280'                      // Gris
+};
+
 export const LogsHistogram: React.FC<LogsHistogramProps> = ({ logs }) => {
+  const [hoveredInterval, setHoveredInterval] = useState<any>(null);
+
   // Calculate actual stats from logs
   const stats = useMemo(() => {
     const total = logs.length;
@@ -15,7 +40,12 @@ export const LogsHistogram: React.FC<LogsHistogramProps> = ({ logs }) => {
 
     // Group by time intervals (5 min buckets)
     const now = new Date();
-    const intervals: { time: string; count: number; errors: number }[] = [];
+    const intervals: {
+      time: string;
+      count: number;
+      errors: number;
+      breakdown: Record<string, { count: number; errors: number }>;
+    }[] = [];
 
     for (let i = 11; i >= 0; i--) {
       const intervalStart = new Date(now.getTime() - i * 5 * 60 * 1000);
@@ -23,10 +53,41 @@ export const LogsHistogram: React.FC<LogsHistogramProps> = ({ logs }) => {
 
       const logsInInterval = logs.filter(log => {
         try {
-          const logTime = new Date(log.timestamp || log.time);
+          let logTime: Date;
+          if (log.timestamp) {
+            // Parsear la fecha ISO-8601 real (el navegador la convierte automáticamente a la hora local del usuario)
+            logTime = new Date(log.timestamp);
+          } else {
+            // Fallback para mock logs locales: Parsear formato HH:MM:SS y asignarlo a la fecha de hoy
+            const parts = log.time.split(':');
+            if (parts.length < 3) return false;
+            logTime = new Date();
+            logTime.setHours(parseInt(parts[0], 10));
+            logTime.setMinutes(parseInt(parts[1], 10));
+            logTime.setSeconds(parseInt(parts[2], 10));
+            logTime.setMilliseconds(0);
+          }
           return logTime >= intervalStart && logTime < intervalEnd;
         } catch {
           return false;
+        }
+      });
+
+      // Calcular distribución por microservicio para este bloque de 5 min
+      const servicesBreakdown: Record<string, { count: number; errors: number }> = {};
+      MICROSERVICES.forEach(s => {
+        servicesBreakdown[s] = { count: 0, errors: 0 };
+      });
+      servicesBreakdown['unknown'] = { count: 0, errors: 0 };
+
+      logsInInterval.forEach(log => {
+        const srv = log.service || 'unknown';
+        if (!servicesBreakdown[srv]) {
+          servicesBreakdown[srv] = { count: 0, errors: 0 };
+        }
+        servicesBreakdown[srv].count += 1;
+        if (log.level === 'ERROR') {
+          servicesBreakdown[srv].errors += 1;
         }
       });
 
@@ -34,6 +95,7 @@ export const LogsHistogram: React.FC<LogsHistogramProps> = ({ logs }) => {
         time: intervalStart.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }),
         count: logsInInterval.length,
         errors: logsInInterval.filter(l => l.level === 'ERROR').length,
+        breakdown: servicesBreakdown,
       });
     }
 
@@ -47,7 +109,47 @@ export const LogsHistogram: React.FC<LogsHistogramProps> = ({ logs }) => {
   const maxCount = Math.max(...stats.intervals.map(i => i.count), 1);
 
   return (
-    <div className="glass-card p-4 space-y-2">
+    <div className="glass-card p-4 space-y-3.5 relative">
+      {/* Floating Tooltip Premium */}
+      {hoveredInterval && (
+        <div className="absolute top-12 left-1/2 transform -translate-x-1/2 bg-[#090A10]/95 backdrop-blur-md border border-kiro-purple/45 rounded-xl p-3.5 text-xs shadow-2xl z-50 flex flex-col gap-2 min-w-[290px] animate-fade-in text-white transition-all">
+          <div className="flex justify-between items-center border-b border-kiro-border/40 pb-1.5">
+            <div>
+              <p className="text-[9px] text-kiro-muted uppercase tracking-wider font-bold">Rango de Tiempo</p>
+              <p className="text-white font-bold font-mono text-[11px]">{hoveredInterval.time}</p>
+            </div>
+            <div className="text-right">
+              <p className="text-[9px] text-kiro-muted uppercase tracking-wider font-bold">Tráfico Total</p>
+              <p className="text-kiro-purple font-bold text-[11px]">{hoveredInterval.count} reqs</p>
+            </div>
+          </div>
+          
+          <div className="space-y-1 max-h-36 overflow-y-auto pr-1">
+            <p className="text-[9px] text-kiro-muted uppercase tracking-wider font-bold mb-1">Distribución por Servicio:</p>
+            {Object.entries(hoveredInterval.breakdown as Record<string, { count: number; errors: number }>).map(([srv, srvData]) => {
+              if (srvData.count === 0) return null;
+              const color = SERVICE_COLORS[srv] || SERVICE_COLORS['unknown'];
+              return (
+                <div key={srv} className="flex justify-between items-center text-[10px] font-mono py-0.5">
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: color }} />
+                    <span className="text-gray-200">{srv}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-white/80">{srvData.count} reqs</span>
+                    {srvData.errors > 0 && (
+                      <span className="text-kiro-danger font-bold text-[9px] bg-kiro-danger/15 px-1.5 py-0.2 rounded">
+                        {srvData.errors} err
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <div className="flex justify-between items-center text-xs">
         <div className="flex items-center gap-4">
           <span className="font-bold text-white">{stats.total.toLocaleString()} registros encontrados</span>
@@ -60,18 +162,41 @@ export const LogsHistogram: React.FC<LogsHistogramProps> = ({ logs }) => {
         <span className="text-kiro-muted text-[11px]">Última 1 hora (intervalos de 5 min) • Ahora: {currentTime}</span>
       </div>
 
+      {/* Stacked Segmented Bars Graph */}
       <div className="h-24 w-full flex items-end gap-1.5 pt-2 pb-1 px-1 border-b border-kiro-border">
         {stats.intervals.map((interval, idx) => {
           const heightPct = maxCount > 0 ? (interval.count / maxCount) * 100 : 0;
-          const hasErrors = interval.errors > 0;
 
           return (
             <div
               key={idx}
-              className={`flex-1 ${hasErrors ? 'bg-kiro-danger' : 'bg-kiro-purple/60'} rounded-t bar-item cursor-pointer transition-all hover:opacity-80`}
+              className="flex-1 flex flex-col-reverse justify-start rounded-t overflow-hidden cursor-pointer transition-all hover:opacity-90 bg-kiro-border/10"
               style={{ height: `${Math.max(heightPct, 5)}%` }}
-              title={`${interval.time}: ${interval.count} registros (${interval.errors} errores)`}
-            />
+              onMouseEnter={() => setHoveredInterval(interval)}
+              onMouseLeave={() => setHoveredInterval(null)}
+            >
+              {interval.count > 0 ? (
+                Object.entries(interval.breakdown).map(([srv, srvData]) => {
+                  if (srvData.count === 0) return null;
+                  const segmentHeightPct = (srvData.count / interval.count) * 100;
+                  const color = SERVICE_COLORS[srv] || SERVICE_COLORS['unknown'];
+                  return (
+                    <div
+                      key={srv}
+                      className="w-full transition-all"
+                      style={{
+                        height: `${segmentHeightPct}%`,
+                        backgroundColor: color,
+                      }}
+                      title={`${srv}: ${srvData.count} logs`}
+                    />
+                  );
+                })
+              ) : (
+                // Indicador de barra vacía
+                <div className="w-full h-[2px] bg-kiro-purple/10 rounded-t" />
+              )}
+            </div>
           );
         })}
       </div>
@@ -82,6 +207,19 @@ export const LogsHistogram: React.FC<LogsHistogramProps> = ({ logs }) => {
         <span>{stats.intervals[6]?.time || '--:--'}</span>
         <span>{stats.intervals[9]?.time || '--:--'}</span>
         <span>{currentTime} (Ahora)</span>
+      </div>
+
+      {/* Legend de Microservicios (Estilo New Relic) */}
+      <div className="flex flex-wrap gap-x-4 gap-y-2 justify-center pt-2.5 text-[10px] text-kiro-muted border-t border-kiro-border/20">
+        {Object.entries(SERVICE_COLORS).map(([srv, color]) => {
+          if (srv === 'unknown') return null;
+          return (
+            <div key={srv} className="flex items-center gap-1.5 hover:text-white transition-colors cursor-default">
+              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: color }} />
+              <span className="font-mono text-white/80">{srv}</span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

@@ -3,12 +3,40 @@ import { useCloudWatchLogs } from '../../hooks/useCloudWatchLogs';
 import { LogsHistogram } from './LogsHistogram';
 import { LogsTable } from './LogsTable';
 import { RefreshCw } from 'lucide-react';
+import { useAppStore } from '../../stores/appStore';
+
+const MICROSERVICES = [
+  'login-service',
+  'biometric-service',
+  'product-service',
+  'inventory-service',
+  'address-validation-service',
+  'purchase-service',
+  'sales-service',
+  'email-service'
+];
+
+const STATUS_FILTERS = [
+  { label: '✓ 2xx OK', value: '2' },
+  { label: '⚠ 4xx WARN', value: '4' },
+  { label: '✗ 5xx ERROR', value: '5' }
+];
 
 export const LogsExplorer: React.FC = () => {
-  const { logs, isLoading, refetch } = useCloudWatchLogs();
+  const { logs, isLoading, refetch } = useCloudWatchLogs(false);
+  const { selectedServiceLogFilter, setSelectedServiceLogFilter } = useAppStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [timeRange, setTimeRange] = useState('1h');
   const [currentTime, setCurrentTime] = useState(new Date());
+
+  // Estados de filtros rápidos sincronizados con el estado global
+  const [activeServiceFilter, setActiveServiceFilter] = useState<string | null>(selectedServiceLogFilter);
+  const [activeStatusFilter, setActiveStatusFilter] = useState<string | null>(null);
+
+  // Sincronizar el filtro cuando cambia por navegación externa (ej: click en tarjeta de Dashboard)
+  useEffect(() => {
+    setActiveServiceFilter(selectedServiceLogFilter);
+  }, [selectedServiceLogFilter]);
 
   // Update time every second
   useEffect(() => {
@@ -16,13 +44,29 @@ export const LogsExplorer: React.FC = () => {
     return () => clearInterval(timer);
   }, []);
 
-  const filteredLogs = logs.filter((l) =>
-    l.service.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    l.msg.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    l.level.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    l.method.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    l.status.toString().includes(searchQuery)
-  );
+  // Filtrado de logs reactivo y acumulativo
+  const filteredLogs = logs.filter((l) => {
+    // 1. Filtro por barra de búsqueda
+    const matchesSearch = searchQuery === '' ||
+      l.service.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      l.msg.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      l.level.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      l.method.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      l.status.toString().includes(searchQuery);
+
+    if (!matchesSearch) return false;
+
+    // 2. Filtro rápido por Microservicio
+    if (activeServiceFilter && l.service !== activeServiceFilter) return false;
+
+    // 3. Filtro rápido por Código de Estado HTTP (2xx, 4xx, 5xx)
+    if (activeStatusFilter) {
+      const statusPrefix = l.status.toString().charAt(0);
+      if (statusPrefix !== activeStatusFilter) return false;
+    }
+
+    return true;
+  });
 
   const handleRefresh = async () => {
     await refetch();
@@ -41,7 +85,9 @@ export const LogsExplorer: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
+
+
           <select
             value={timeRange}
             onChange={(e) => setTimeRange(e.target.value)}
@@ -78,6 +124,98 @@ export const LogsExplorer: React.FC = () => {
 
       {/* Histogram */}
       <LogsHistogram logs={filteredLogs} />
+
+      {/* Consola de Filtros Rápidos */}
+      <div className="glass-card p-4 space-y-4">
+        <div className="flex justify-between items-center">
+          <h3 className="text-xs font-bold text-white uppercase tracking-wider">Consola de Filtros Rápidos</h3>
+          {(activeServiceFilter || activeStatusFilter) && (
+            <button
+              onClick={() => {
+                setActiveServiceFilter(null);
+                setActiveStatusFilter(null);
+              }}
+              className="text-[10px] text-kiro-purple hover:underline"
+            >
+              Limpiar todos los filtros
+            </button>
+          )}
+        </div>
+
+        <div className="space-y-3">
+          {/* Microservicios */}
+          <div className="space-y-1.5">
+            <p className="text-[10px] text-kiro-muted font-bold uppercase">Por Microservicio:</p>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                onClick={() => setActiveServiceFilter(null)}
+                className={`px-2.5 py-1 rounded-lg text-[10px] font-medium transition-all ${
+                  activeServiceFilter === null
+                    ? 'bg-kiro-purple text-white shadow-lg'
+                    : 'bg-kiro-card border border-kiro-border text-kiro-muted hover:border-kiro-purple/40 hover:text-white'
+                }`}
+              >
+                Todos
+              </button>
+              {MICROSERVICES.map((srv) => {
+                const isActive = activeServiceFilter === srv;
+                return (
+                  <button
+                    key={srv}
+                    onClick={() => setActiveServiceFilter(isActive ? null : srv)}
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-mono transition-all ${
+                      isActive
+                        ? 'bg-kiro-purple text-white shadow-lg border border-kiro-purple'
+                        : 'bg-kiro-card border border-kiro-border text-kiro-muted hover:border-kiro-purple/40 hover:text-white'
+                    }`}
+                  >
+                    {srv}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Estados / Códigos HTTP */}
+          <div className="space-y-1.5">
+            <p className="text-[10px] text-kiro-muted font-bold uppercase">Por Código / Estado HTTP:</p>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                onClick={() => setActiveStatusFilter(null)}
+                className={`px-2.5 py-1 rounded-lg text-[10px] font-medium transition-all ${
+                  activeStatusFilter === null
+                    ? 'bg-kiro-purple text-white shadow-lg'
+                    : 'bg-kiro-card border border-kiro-border text-kiro-muted hover:border-kiro-purple/40 hover:text-white'
+                }`}
+              >
+                Cualquiera
+              </button>
+              {STATUS_FILTERS.map((f) => {
+                const isActive = activeStatusFilter === f.value;
+                let badgeClass = 'border-kiro-border text-kiro-muted hover:text-white';
+                if (isActive) {
+                  if (f.value === '2') badgeClass = 'bg-kiro-success/20 text-kiro-success border-kiro-success/40';
+                  else if (f.value === '4') badgeClass = 'bg-kiro-warning/20 text-kiro-warning border-kiro-warning/40 font-bold';
+                  else if (f.value === '5') badgeClass = 'bg-kiro-danger/25 text-kiro-danger border-kiro-danger/55 font-bold';
+                }
+                return (
+                  <button
+                    key={f.value}
+                    onClick={() => setActiveStatusFilter(isActive ? null : f.value)}
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-medium border transition-all ${
+                      isActive
+                        ? `${badgeClass} shadow-md`
+                        : 'bg-kiro-card border-kiro-border text-kiro-muted hover:border-kiro-purple/40 hover:text-white'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* Logs Table */}
       <LogsTable logs={filteredLogs} />
