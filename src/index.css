@@ -75,6 +75,72 @@
   opacity: 0.8;
 }
 
+/* ===== BEE THEME - Login ===== */
+
+/* Botón amarillo abeja */
+.bee-btn {
+  background: linear-gradient(135deg, #F59E0B 0%, #FCD34D 50%, #F59E0B 100%);
+  color: #0A0A00;
+  border-radius: 9999px;
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+.bee-btn:hover {
+  box-shadow: 0 0 20px rgba(251, 191, 36, 0.55);
+  transform: translateY(-1px);
+}
+
+/* Input con borde abeja */
+.bee-input {
+  background: rgba(252, 211, 77, 0.04);
+  border: 1px solid rgba(252, 211, 77, 0.2);
+  border-radius: 10px;
+  color: #FFFFFF;
+  padding: 0.6rem 0.875rem;
+  outline: none;
+  width: 100%;
+  font-size: 0.8125rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.bee-input:focus {
+  border-color: #FCD34D;
+  box-shadow: 0 0 0 3px rgba(252, 211, 77, 0.12);
+}
+
+/* Panal hexagonal animado */
+@keyframes hexFloat {
+  0%, 100% { opacity: 0.07; transform: translateY(0px); }
+  50%       { opacity: 0.13; transform: translateY(-6px); }
+}
+@keyframes hexPulse {
+  0%, 100% { opacity: 0.04; }
+  50%       { opacity: 0.11; }
+}
+.hex-grid {
+  animation: hexFloat 6s ease-in-out infinite;
+}
+.hex-grid-2 {
+  animation: hexPulse 8s ease-in-out infinite;
+}
+
+/* Glow dorado del agente */
+@keyframes agentGlow {
+  0%, 100% { box-shadow: 0 0 20px rgba(252,211,77,0.35), 0 0 40px rgba(252,211,77,0.15); }
+  50%       { box-shadow: 0 0 30px rgba(252,211,77,0.6),  0 0 60px rgba(252,211,77,0.25); }
+}
+.agent-glow {
+  animation: agentGlow 3s ease-in-out infinite;
+}
+
+/* Pulso badge status */
+@keyframes beePulse {
+  0%, 100% { transform: scale(1);   opacity: 1; }
+  50%       { transform: scale(1.4); opacity: 0.7; }
+}
+.bee-pulse {
+  animation: beePulse 2s ease-in-out infinite;
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
