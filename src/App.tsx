@@ -11,7 +11,7 @@ import { AlertsView } from './components/Alerts/AlertsView';
 import { NotificationToastContainer } from './components/Notifications/NotificationToast';
 
 export const App: React.FC = () => {
-  const { isAuthenticated, currentView } = useAppStore();
+  const { currentView, isAuthenticated } = useAppStore();
 
   if (!isAuthenticated) {
     return <LoginScreen />;

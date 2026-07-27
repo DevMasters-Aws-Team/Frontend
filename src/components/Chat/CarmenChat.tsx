@@ -51,8 +51,10 @@ export const CarmenChat: React.FC = () => {
     setIsLoading(true);
 
     try {
-      // Call Agent chat endpoint
-      const response = await fetch('/chat', {
+      // Leer URL base del Agente Carmen en producción o usar local proxy /chat
+      const chatBaseUrl = import.meta.env.VITE_CHAT_API_URL || '';
+      
+      const response = await fetch(`${chatBaseUrl}/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

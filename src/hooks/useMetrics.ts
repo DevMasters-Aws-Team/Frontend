@@ -2,11 +2,12 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchMicroservices, fetchAlerts } from '../services/cloudwatchService';
 import { Microservice } from '../types/metrics';
 
-export function useMetrics() {
+export function useMetrics(refetchInterval: number | false = false) {
   const query = useQuery<Microservice[]>({
     queryKey: ['microservices'],
     queryFn: fetchMicroservices,
-    refetchInterval: 5000, // Refresh cada 5s según specs
+    refetchInterval: refetchInterval,
+    refetchOnWindowFocus: false, // Evita re-consultar al cambiar de pestaña
   });
 
   return {
@@ -21,7 +22,8 @@ export function useAlerts() {
   const query = useQuery({
     queryKey: ['alerts'],
     queryFn: fetchAlerts,
-    refetchInterval: 5000,
+    refetchInterval: 120000, // Consulta silenciosa en segundo plano cada 2 minutos
+    refetchOnWindowFocus: false, // Evita re-consultar al cambiar de pestaña
   });
 
   return {

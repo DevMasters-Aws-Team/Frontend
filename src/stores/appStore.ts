@@ -57,6 +57,10 @@ export interface AppState {
   customDateRange: { from: string; to: string };
   setDashboardTimeFilter: (filter: string) => void;
   setCustomDateRange: (from: string, to: string) => void;
+
+  // Filtro cruzado persistente de logs desde Dashboard
+  selectedServiceLogFilter: string | null;
+  setSelectedServiceLogFilter: (service: string | null) => void;
 }
 
 const INITIAL_DOCS: DocItem[] = [
@@ -70,7 +74,7 @@ const INITIAL_DOCS: DocItem[] = [
  */
 export const useAppStore = create<AppState>((set, get) => ({
   // Estado de Autenticación
-  isAuthenticated: true,
+  isAuthenticated: false,
   login: () => {
     console.info('[Store] Sesión iniciada con éxito');
     set({ isAuthenticated: true });
@@ -124,7 +128,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   // Navegación
-  currentView: 'chat',
+  currentView: 'dashboard',
   switchView: (view: AppView) => {
     console.info('[Store] Cambiando vista a:', view);
     set({ currentView: view });
@@ -138,8 +142,8 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   // Biblioteca RAG
   availableDocs: INITIAL_DOCS,
-  attachedDocs: [INITIAL_DOCS[0]],
-  tempSelectedDocIDs: new Set([INITIAL_DOCS[0].id]),
+  attachedDocs: [],
+  tempSelectedDocIDs: new Set<string>(),
   isDocModalOpen: false,
 
   openDocModal: () => {
@@ -178,8 +182,11 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   removeAttachedDoc: (docId: string) => {
     console.info('[RAG] Removiendo documento adjunto:', docId);
+    const updatedTemp = new Set(get().tempSelectedDocIDs);
+    updatedTemp.delete(docId);
     set({
-      attachedDocs: get().attachedDocs.filter(d => d.id !== docId)
+      attachedDocs: get().attachedDocs.filter(d => d.id !== docId),
+      tempSelectedDocIDs: updatedTemp
     });
   },
 
@@ -224,5 +231,11 @@ export const useAppStore = create<AppState>((set, get) => ({
       customDateRange: { from, to },
       dashboardTimeFilter: 'custom'
     });
+  },
+
+  selectedServiceLogFilter: null,
+  setSelectedServiceLogFilter: (service: string | null) => {
+    console.info('[Store] Guardando filtro cruzado de log para microservicio:', service);
+    set({ selectedServiceLogFilter: service });
   }
 }));

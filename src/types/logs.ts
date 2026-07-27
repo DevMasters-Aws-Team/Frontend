@@ -3,6 +3,7 @@ export type LogLevel = 'INFO' | 'WARN' | 'ERROR';
 
 export interface CloudWatchLogEntry {
   time: string;
+  timestamp?: string;
   service: string;
   method: HttpMethod;
   status: number;
