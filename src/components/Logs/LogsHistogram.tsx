@@ -38,7 +38,7 @@ export const LogsHistogram: React.FC<LogsHistogramProps> = ({ logs }) => {
     const warns = logs.filter(l => l.level === 'WARN').length;
     const successes = logs.filter(l => l.level === 'INFO').length;
 
-    // Group by time intervals (5 min buckets)
+    // Group by time intervals (5 min buckets) based on actual log data range
     const now = new Date();
     const intervals: {
       time: string;
@@ -47,54 +47,67 @@ export const LogsHistogram: React.FC<LogsHistogramProps> = ({ logs }) => {
       breakdown: Record<string, { count: number; errors: number }>;
     }[] = [];
 
-    for (let i = 11; i >= 0; i--) {
-      const intervalStart = new Date(now.getTime() - i * 5 * 60 * 1000);
-      const intervalEnd = new Date(now.getTime() - (i - 1) * 5 * 60 * 1000);
-
-      const logsInInterval = logs.filter(log => {
-        try {
-          let logTime: Date;
-          if (log.timestamp) {
-            // Parsear la fecha ISO-8601 real (el navegador la convierte automáticamente a la hora local del usuario)
-            logTime = new Date(log.timestamp);
-          } else {
-            // Fallback para mock logs locales: Parsear formato HH:MM:SS y asignarlo a la fecha de hoy
-            const parts = log.time.split(':');
-            if (parts.length < 3) return false;
-            logTime = new Date();
-            logTime.setHours(parseInt(parts[0], 10));
-            logTime.setMinutes(parseInt(parts[1], 10));
-            logTime.setSeconds(parseInt(parts[2], 10));
-            logTime.setMilliseconds(0);
-          }
-          return logTime >= intervalStart && logTime < intervalEnd;
-        } catch {
-          return false;
+    // Parse all log times first to find actual range
+    const logTimes: { date: Date; log: typeof logs[0] }[] = [];
+    logs.forEach(log => {
+      try {
+        let logTime: Date;
+        if (log.timestamp) {
+          logTime = new Date(log.timestamp);
+        } else if (log.time) {
+          const parts = log.time.split(':');
+          if (parts.length < 3) return;
+          logTime = new Date();
+          logTime.setHours(parseInt(parts[0], 10));
+          logTime.setMinutes(parseInt(parts[1], 10));
+          logTime.setSeconds(parseInt(parts[2], 10));
+          logTime.setMilliseconds(0);
+          if (logTime > now) logTime.setDate(logTime.getDate() - 1);
+        } else {
+          return;
         }
-      });
+        if (!isNaN(logTime.getTime())) {
+          logTimes.push({ date: logTime, log });
+        }
+      } catch { /* skip unparseable */ }
+    });
 
-      // Calcular distribución por microservicio para este bloque de 5 min
+    // Use log time range or default to last hour
+    let rangeEnd = now;
+    let rangeStart = new Date(now.getTime() - 60 * 60 * 1000);
+
+    if (logTimes.length > 0) {
+      const sorted = logTimes.sort((a, b) => a.date.getTime() - b.date.getTime());
+      const oldest = sorted[0].date;
+      const newest = sorted[sorted.length - 1].date;
+      // Ensure range covers all logs + some padding
+      rangeStart = new Date(Math.min(oldest.getTime(), rangeStart.getTime()));
+      rangeEnd = new Date(Math.max(newest.getTime() + 60000, now.getTime()));
+    }
+
+    const intervalMs = (rangeEnd.getTime() - rangeStart.getTime()) / 12;
+
+    for (let i = 0; i < 12; i++) {
+      const intervalStart = new Date(rangeStart.getTime() + i * intervalMs);
+      const intervalEnd = new Date(rangeStart.getTime() + (i + 1) * intervalMs);
+
+      const logsInInterval = logTimes.filter(lt => lt.date >= intervalStart && lt.date < intervalEnd);
+
       const servicesBreakdown: Record<string, { count: number; errors: number }> = {};
-      MICROSERVICES.forEach(s => {
-        servicesBreakdown[s] = { count: 0, errors: 0 };
-      });
+      MICROSERVICES.forEach(s => { servicesBreakdown[s] = { count: 0, errors: 0 }; });
       servicesBreakdown['unknown'] = { count: 0, errors: 0 };
 
-      logsInInterval.forEach(log => {
+      logsInInterval.forEach(({ log }) => {
         const srv = log.service || 'unknown';
-        if (!servicesBreakdown[srv]) {
-          servicesBreakdown[srv] = { count: 0, errors: 0 };
-        }
+        if (!servicesBreakdown[srv]) servicesBreakdown[srv] = { count: 0, errors: 0 };
         servicesBreakdown[srv].count += 1;
-        if (log.level === 'ERROR') {
-          servicesBreakdown[srv].errors += 1;
-        }
+        if (log.level === 'ERROR') servicesBreakdown[srv].errors += 1;
       });
 
       intervals.push({
         time: intervalStart.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }),
         count: logsInInterval.length,
-        errors: logsInInterval.filter(l => l.level === 'ERROR').length,
+        errors: logsInInterval.filter(({ log }) => log.level === 'ERROR').length,
         breakdown: servicesBreakdown,
       });
     }
