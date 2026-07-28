@@ -1,0 +1,13 @@
+{
+  "name": "TypeScript Type Check on Save",
+  "version": "1.0.0",
+  "description": "Verifica tipos TypeScript al guardar para detectar errores tempranamente",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["src/**/*.ts", "src/**/*.tsx"]
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "npx tsc --noEmit"
+  }
+}

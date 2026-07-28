@@ -3,6 +3,7 @@ import { CloudWatchLogEntry } from '../../types/logs';
 
 interface LogsHistogramProps {
   logs: CloudWatchLogEntry[];
+  timeRange?: string;
 }
 
 const MICROSERVICES = [
@@ -28,7 +29,7 @@ export const SERVICE_COLORS: Record<string, string> = {
   'unknown': '#6B7280'                      // Gris
 };
 
-export const LogsHistogram: React.FC<LogsHistogramProps> = ({ logs }) => {
+export const LogsHistogram: React.FC<LogsHistogramProps> = ({ logs, timeRange = '1h' }) => {
   const [hoveredInterval, setHoveredInterval] = useState<any>(null);
 
   // Calculate actual stats from logs
@@ -47,42 +48,51 @@ export const LogsHistogram: React.FC<LogsHistogramProps> = ({ logs }) => {
       breakdown: Record<string, { count: number; errors: number }>;
     }[] = [];
 
-    // Parse all log times first to find actual range
+    // Parse all log times using the ISO timestamp field (already in UTC, browser converts correctly)
     const logTimes: { date: Date; log: typeof logs[0] }[] = [];
     logs.forEach(log => {
       try {
-        let logTime: Date;
+        let logTime: Date | null = null;
+        
+        // Prefer ISO timestamp (already handles timezone correctly)
         if (log.timestamp) {
           logTime = new Date(log.timestamp);
         } else if (log.time) {
+          // Fallback: time is HH:MM:SS (assume UTC today)
           const parts = log.time.split(':');
           if (parts.length < 3) return;
-          logTime = new Date();
-          logTime.setHours(parseInt(parts[0], 10));
-          logTime.setMinutes(parseInt(parts[1], 10));
-          logTime.setSeconds(parseInt(parts[2], 10));
-          logTime.setMilliseconds(0);
-          if (logTime > now) logTime.setDate(logTime.getDate() - 1);
-        } else {
-          return;
+          const now = new Date();
+          logTime = new Date(Date.UTC(
+            now.getUTCFullYear(),
+            now.getUTCMonth(),
+            now.getUTCDate(),
+            parseInt(parts[0], 10),
+            parseInt(parts[1], 10),
+            parseInt(parts[2], 10)
+          ));
+          // If that time is in the future, it's from yesterday
+          if (logTime > now) {
+            logTime = new Date(logTime.getTime() - 24 * 60 * 60 * 1000);
+          }
         }
-        if (!isNaN(logTime.getTime())) {
+        
+        if (logTime && !isNaN(logTime.getTime())) {
           logTimes.push({ date: logTime, log });
         }
       } catch { /* skip unparseable */ }
     });
 
-    // Use log time range or default to last hour
-    let rangeEnd = now;
-    let rangeStart = new Date(now.getTime() - 60 * 60 * 1000);
-
-    if (logTimes.length > 0) {
-      const sorted = logTimes.sort((a, b) => a.date.getTime() - b.date.getTime());
-      const oldest = sorted[0].date;
-      const newest = sorted[sorted.length - 1].date;
-      // Ensure range covers all logs + some padding
-      rangeStart = new Date(Math.min(oldest.getTime(), rangeStart.getTime()));
-      rangeEnd = new Date(Math.max(newest.getTime() + 60000, now.getTime()));
+    // Use the full time range window — always distribute bars across entire selected range
+    const rangeEnd = now;
+    let rangeStart: Date;
+    
+    switch (timeRange) {
+      case '30m': rangeStart = new Date(now.getTime() - 30 * 60 * 1000); break;
+      case '1h': rangeStart = new Date(now.getTime() - 60 * 60 * 1000); break;
+      case '3h': rangeStart = new Date(now.getTime() - 3 * 60 * 60 * 1000); break;
+      case '24h': rangeStart = new Date(now.getTime() - 24 * 60 * 60 * 1000); break;
+      case '7d': rangeStart = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000); break;
+      default: rangeStart = new Date(now.getTime() - 60 * 60 * 1000); break;
     }
 
     const intervalMs = (rangeEnd.getTime() - rangeStart.getTime()) / 12;
@@ -172,7 +182,7 @@ export const LogsHistogram: React.FC<LogsHistogramProps> = ({ logs }) => {
             <span className="text-kiro-danger">✗ {stats.errors} ERROR</span>
           </div>
         </div>
-        <span className="text-kiro-muted text-[11px]">Última 1 hora (intervalos de 5 min) • Ahora: {currentTime}</span>
+        <span className="text-kiro-muted text-[11px]">Última {timeRange === '30m' ? '30 min' : timeRange === '1h' ? '1 hora' : timeRange === '3h' ? '3 horas' : timeRange === '24h' ? '24 horas' : '7 días'} (Intervalos de 5 min) • Ahora: {currentTime}</span>
       </div>
 
       {/* Stacked Segmented Bars Graph */}

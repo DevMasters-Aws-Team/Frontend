@@ -1,0 +1,13 @@
+{
+  "name": "API Contract Validation",
+  "version": "1.0.0",
+  "description": "Cuando se modifica un servicio de API o tipos, verifica que los contratos con el Backend siguen siendo válidos",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["src/services/**/*.ts", "src/types/**/*.ts"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Se modificó un archivo de servicios o tipos del Frontend. Verifica que: 1) Los tipos TypeScript en src/types/ coinciden con los schemas del Backend (StructuredLogEvent, Microservice, AlertIncident). 2) Las funciones en cloudwatchService.ts apuntan a los endpoints correctos del Backend (/api/services, /api/logs, /api/alerts). 3) Los fallbacks de datos mock en cloudwatchService.ts son consistentes con el formato real de la API. Si hay discrepancias, sugiere las correcciones necesarias."
+  }
+}

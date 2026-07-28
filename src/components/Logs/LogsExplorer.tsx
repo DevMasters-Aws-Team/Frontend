@@ -44,8 +44,35 @@ export const LogsExplorer: React.FC = () => {
     return () => clearInterval(timer);
   }, []);
 
+  // Calcular el offset de tiempo según el filtro seleccionado
+  const getTimeRangeMs = (): number => {
+    switch (timeRange) {
+      case '30m': return 30 * 60 * 1000;
+      case '1h': return 60 * 60 * 1000;
+      case '3h': return 3 * 60 * 60 * 1000;
+      case '24h': return 24 * 60 * 60 * 1000;
+      case '7d': return 7 * 24 * 60 * 60 * 1000;
+      default: return 60 * 60 * 1000;
+    }
+  };
+
   // Filtrado de logs reactivo y acumulativo
   const filteredLogs = logs.filter((l) => {
+    // 0. Filtro por rango de tiempo seleccionado
+    // NOTA: Los timestamps del backend vienen en UTC (ej: "2026-07-27T04:37:04+00:00")
+    // new Date() los parsea correctamente a la hora del sistema del navegador
+    const now = new Date();
+    const rangeMs = getTimeRangeMs();
+    const cutoff = new Date(now.getTime() - rangeMs);
+    
+    if (l.timestamp) {
+      const logDate = new Date(l.timestamp);
+      // Si el timestamp es válido y cae antes del cutoff, excluir
+      if (!isNaN(logDate.getTime()) && logDate < cutoff) return false;
+    }
+    // Si no hay timestamp ISO, NO filtrar por tiempo (mostrar siempre)
+    // Esto evita que logs con solo "time" (HH:MM:SS sin fecha) se pierdan
+
     // 1. Filtro por barra de búsqueda
     const matchesSearch = searchQuery === '' ||
       l.service.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -123,7 +150,7 @@ export const LogsExplorer: React.FC = () => {
       </div>
 
       {/* Histogram */}
-      <LogsHistogram logs={filteredLogs} />
+      <LogsHistogram logs={filteredLogs} timeRange={timeRange} />
 
       {/* Consola de Filtros Rápidos */}
       <div className="glass-card p-4 space-y-4">

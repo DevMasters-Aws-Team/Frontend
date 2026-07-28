@@ -1,0 +1,13 @@
+{
+  "name": "TypeScript Lint on Save",
+  "version": "1.0.0",
+  "description": "Ejecuta ESLint en archivos TypeScript/React al guardar para mantener calidad de código",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["src/**/*.ts", "src/**/*.tsx"]
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "npm run lint"
+  }
+}

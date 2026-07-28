@@ -166,6 +166,36 @@ export const CarmenChat: React.FC = () => {
             )}
           </div>
         ))}
+
+        {/* Indicador de "Carmen está pensando..." */}
+        {isLoading && (
+          <div className="flex items-start space-x-3 animate-pulse">
+            <img 
+              src="/assets/img/carmen-agent-avatar.jpeg" 
+              alt="Carmen thinking" 
+              className="w-7 h-7 rounded-full object-cover border border-kiro-purple/50 shrink-0" 
+            />
+            <div className="glass-card p-4 rounded-2xl max-w-2xl text-xs space-y-2 border border-kiro-purple/20">
+              <div className="flex items-center gap-2">
+                <p className="font-bold text-kiro-secondary">Carmen Agente SRE</p>
+                <span className="text-[9px] px-1.5 py-0.5 rounded bg-kiro-purple/20 text-kiro-purple animate-pulse">
+                  ⏳ Pensando...
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-kiro-purple" />
+                <span className="text-kiro-muted text-[11px]">
+                  Analizando con Amazon Bedrock Nova Lite...
+                </span>
+              </div>
+              <div className="flex gap-1 mt-1">
+                <div className="w-2 h-2 bg-kiro-purple/60 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+                <div className="w-2 h-2 bg-kiro-purple/60 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+                <div className="w-2 h-2 bg-kiro-purple/60 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* BARRA DE ENTRADA CON TARJETAS PEQUEÑAS DE DOCUMENTOS ADJUNTOS */}

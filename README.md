@@ -1,370 +1,286 @@
-# Kiro SRE - Frontend (Dashboard UI)
+# Kiro SRE — Frontend Dashboard
 
 <div align="center">
 
-![React](https://img.shields.io/badge/React-18+-61DAFB?style=for-the-badge&logo=react&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-5+-646CFF?style=for-the-badge&logo=vite&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.0-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker)
-![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)
+![React](https://img.shields.io/badge/React-18+-61DAFB?style=for-the-badge&logo=react)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6?style=for-the-badge&logo=typescript)
+![Vite](https://img.shields.io/badge/Vite-5+-646CFF?style=for-the-badge&logo=vite)
+![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3.4-06B6D4?style=for-the-badge&logo=tailwindcss)
+![AWS Amplify](https://img.shields.io/badge/AWS-Amplify-FF9900?style=for-the-badge&logo=amazon-aws)
 
-**Dashboard de Visualización y Monitoreo del Agente Autónomo Kiro**
+**Panel de Observabilidad en Tiempo Real del Agente Autónomo Carmen**
+
+*Proyecto Integrador — Hackathon Kiro DevMasters AWS 2026*
 
 </div>
 
 ---
 
-El **Frontend (Dashboard)** es una aplicación web moderna desarrollada con **React y Vite** que actúa como la ventana de visibilidad del ecosistema. Su objetivo es proporcionar a los ingenieros de DevOps y SRE una interfaz gráfica en tiempo real donde pueden observar las anomalías, el estado de los microservicios simulados y, lo más importante, las decisiones y acciones de auto-remediación tomadas por el Agente Kiro.
+## 🎯 ¿Qué es este Frontend?
 
-## 📋 Descripción
+El **Dashboard Kiro SRE** es la ventana visual del ecosistema. Muestra en tiempo real el estado de los microservicios de e-commerce, los logs de CloudWatch, las alertas activas y permite chatear directamente con **Carmen**, el agente SRE autónomo impulsado por Amazon Bedrock.
 
-Este repositorio contiene la interfaz de usuario. Al igual que el Backend, este proyecto forma parte de la arquitectura de la Hackathon y sirve para validar visualmente la capacidad resolutiva del Agente SRE. La plataforma incluye:
-
-- **Panel de Observabilidad:** Gráficos y tablas en tiempo real con datos de latencia, tráfico y errores.
-- **Gestion de Microservicios:** CRUD completo para agregar/eliminar servicios dinamicamente.
-- **Log de Incidentes:** Historial de alarmas disparadas por EventBridge y CloudWatch.
-- **Kiro's Activity Feed:** Línea de tiempo visualizando cuándo Kiro lee un log, toma una decisión y ejecuta un "Skill" (Lambda).
-- **Simulador de Caos:** Botones en la UI que disparan directamente los endpoints de Chaos del Backend para probar al agente.
-- **Configuracion Admin:** Modales para configurar el sistema y credenciales AWS.
+Desplegado en **AWS Amplify** con actualización automática desde GitHub.
 
 ---
 
-## 🛠️ Tecnologías Utilizadas
+## 🏆 Criterios del Hackathon
+
+| Criterio | Implementación | Estado |
+|----------|---------------|--------|
+| **MCP** | `.kiro/settings/mcp.json` con `aws-docs` (uvx oficial) | ✅ |
+| **Hooks** | 3 hooks en `.kiro/hooks/`: type-check, lint, api-contract | ✅ |
+| **AWS** | Desplegado en AWS Amplify · conectado al Backend en EC2 | ✅ |
+| **Spec** | `.kiro/specs/dashboard-sre/` con requirements, design, tasks | ✅ |
+| **Steering** | 5 archivos en `.kiro/steering/` | ✅ |
+
+---
+
+## ✨ Funcionalidades
+
+### Dashboard Principal
+- Tarjetas de microservicios con **status en tiempo real** (ok / warn / down)
+- **Sparkline** de 12 puntos por servicio mostrando historial de tráfico
+- Métricas dinámicas: requests, latencia promedio calculada desde logs reales
+- Polling automático cada 5 segundos via **React Query**
+- Botón "Add Service" para agregar microservicios dinámicamente vía API
+
+### Logs Explorer
+- Tabla de logs con filtros por **nivel** (INFO / WARN / ERROR) y **servicio**
+- **Histograma temporal** de distribución de eventos
+- Datos reales de CloudWatch con fallback mock si el Backend no responde
+- Columnas: tiempo, servicio, método HTTP, status code, mensaje
+
+### Chat con Carmen
+- Interfaz conversacional que conecta al **Agente Carmen** (`:8001/chat`)
+- Carmen usa **Amazon Bedrock Nova Lite** para responder con contexto real
+- Indicador visual: fuente de respuesta `"llm"` (Bedrock) o `"fallback"`
+- Soporte para adjuntar documentos (PDF, DOCX) al contexto RAG
+- Carmen conoce los incidentes reales del sistema al momento de responder
+
+### Panel de Alertas
+- Historial de incidentes con severidad: CRITICAL · HIGH · MEDIUM · LOW
+- Código de colores: rojo → CRITICAL, naranja → HIGH, amarillo → MEDIUM
+
+### Administración
+- Modal de configuración del sistema (polling, retención, auto-remediación)
+- Toggle Mock/Real para credenciales AWS
+
+---
+
+## 🛠️ Stack Tecnológico
 
 | Tecnología | Propósito |
-|------------|-----------|
-| React 18 | Librería principal de interfaces |
-| Vite 5 | Bundler y entorno de desarrollo ultra-rápido |
-| TypeScript 5.3 | Tipado estático para mayor mantenibilidad |
-| TailwindCSS 3.4 | Estilos utilitarios (dark mode por defecto) |
-| Recharts 2.12 | Visualización de datos y métricas |
-| @tanstack/react-query 5 | Estado de servidor con auto-refresh |
-| Zustand 4.5 | Estado global de UI ligero |
+|-----------|-----------|
+| React 18 | UI declarativa basada en hooks |
+| Vite 5 | Build tool ultrarrápido + HMR |
+| TypeScript 5.3 | Tipado estático end-to-end |
+| TailwindCSS 3.4 | Estilos dark theme (paleta Kiro) |
+| Recharts 2.12 | Gráficos de sparklines e histogramas |
+| @tanstack/react-query 5 | Estado del servidor con auto-refresh |
+| Zustand 4.5 | Estado global de UI (auth, vista activa, RAG) |
+| Axios 1.6 | Cliente HTTP con interceptors |
+| Lucide React | Iconografía |
+| date-fns | Formateo de fechas |
 
+---
 
-### **Dependencias Principales**:
-- **react-router-dom** - Enrutamiento de páginas
-- **axios** - Cliente HTTP para consumir la API del Backend
-- **@tanstack/react-query** - Cache y sincronización de datos server
-- **zustand** - Estado UI global (filtros, sidebar, theme)
-- **recharts** - Gráficos de métricas (error rate, latencia)
-- **lucide-react** - Iconos
-- **date-fns** - Formateo de fechas relativas
-- **eslint** + **prettier** - Análisis estático y formateo
+## 🪝 Hooks de Kiro IDE
 
-----
+| Hook | Trigger | Acción |
+|------|---------|--------|
+| `type-check-on-save` | `fileEdited *.ts, *.tsx` | `npx tsc --noEmit` |
+| `lint-on-save` | `fileEdited *.ts, *.tsx` | `npm run lint` |
+| `api-contract-check` | `fileEdited src/services/**` | Valida contratos vs Backend |
 
-## 📦 Requisitos Previos
+---
 
-- Node.js 18 o superior
-- npm (o yarn/pnpm)
-- Docker (Opcional, para ejecución en contenedores)
-- Acceso a la API del Backend ejecutándose localmente
+## 🚀 Quick Start
 
-## 🚀 Instalación
-
-1. Clona el repositorio:
 ```bash
 git clone https://github.com/DevMasters-Aws-Team/Frontend.git
 cd Frontend
-```
-
-2. Instala las dependencias:
-```bash
 npm install
-```
-
-3. Ejecuta la aplicación en modo desarrollo:
-```bash
 npm run dev
+# Abre http://localhost:3000
 ```
 
-*La aplicación se abrirá por defecto en `http://localhost:3000`.*
+### Variables de entorno (`.env`)
 
----
+```env
+VITE_API_URL=http://localhost:8000        # Backend API
+VITE_REFRESH_INTERVAL=5000                # Polling en ms
+VITE_COGNITO_USER_POOL_ID=               # Opcional: Cognito auth
+VITE_COGNITO_APP_CLIENT_ID=              # Opcional: Cognito auth
+```
 
-## ⚙️ Configuración
-
-### Variables de Entorno
-
-La aplicación utiliza variables de entorno (archivo `.env`) para la configuración:
-
-| Variable | Descripción | Valor por Defecto |
-|----------|-------------|-------------------|
-| `VITE_API_URL` | URL del Backend API | `http://localhost:8000` |
-| `VITE_REFRESH_INTERVAL` | Intervalo de refresh de datos (ms) | `5000` |
-| `VITE_COGNITO_USER_POOL_ID` | Cognito User Pool ID | — |
-| `VITE_COGNITO_APP_CLIENT_ID` | Cognito App Client ID | — |
-
-### Proxy Configuration (vite.config.ts)
+### Proxy (Vite → evita CORS en desarrollo)
 
 ```typescript
-server: {
-  proxy: {
-    '/api': 'http://localhost:8000',      // Backend
-    '/chaos': 'http://localhost:8000',    // Chaos endpoints
-    '/webhook': 'http://localhost:8001',  // Agent webhook
-  }
+// vite.config.ts
+proxy: {
+  '/api':     'http://localhost:8000',   // Backend
+  '/chaos':   'http://localhost:8000',   // Chaos endpoints
+  '/webhook': 'http://localhost:8001',   // Agente Carmen
+  '/chat':    'http://localhost:8001',   // Chat Carmen
 }
 ```
 
 ---
 
-## 🏗️ Funcionalidades Principales
+## 📡 API que consume el Frontend
 
-### Dashboard
-
-- **Metricas dinamicas**: Stats calculados desde la API (no hardcodeados)
-- **Boton de refresh**: Actualizacion manual de datos
-- **Hora en tiempo real**: Reloj que se actualiza cada segundo
-- **Agregar microservicios**: Botón "Add Service" para agregar nuevos servicios
-
-### Gestión de Microservicios
-
-- **CRUD completo**: Crear, leer, actualizar, eliminar servicios
-- **Validación de endpoints**: Verificar si un endpoint está disponible
-- **CloudWatch Log Group**: Configuración opcional para integración AWS
-- **Servicios del sistema**: No se pueden eliminar (solo los agregados por usuario)
-
-### Logs Explorer
-
-- **Filtros por nivel**: INFO, WARN, ERROR
-- **Filtros por servicio**: Busqueda por nombre
-- **Histograma de errores**: Grafico temporal de errores
-- **Boton de refresh**: Actualizacion manual
-
-### Alertas
-
-- **Lista de alertas**: Historial de incidentes
-- **Boton de refresh**: Actualizacion manual
-- **Detalles de severidad**: CRITICAL, HIGH, MEDIUM, LOW
-
-### Administración
-
-- **Configuración del Sistema**: Endpoints, polling, retención, auto-remediación
-- **Credenciales AWS**: Toggle Mock/Real, configuración de región
-
----
-
-## 🏗️ Estructura del Proyecto
-
-```text
-Frontend/
-├── 📂 .kiro/steering/                # Fase de Setup / SDD
-│   ├── global_steering.md            # Convenciones React/TS
-│   ├── architecture_specs.md         # Rutas, diagrama componentes
-│   ├── components.md                 # Spec de componentes
-│   ├── hooks_ui.md                   # Custom Hooks
-│   └── mcp.md                        # Integración con backend
-│
-├── 📂 src/                           # ⚙️ Código Fuente
-│   ├── 📂 components/                # Componentes React
-│   │   ├── 📂 Dashboard/             # DashboardView, MicroserviceCard
-│   │   ├── 📂 Logs/                  # LogsExplorer, LogsHistogram
-│   │   ├── 📂 Alerts/                # AlertsView
-│   │   ├── 📂 Admin/                 # SystemConfigModal, AWSCredentialsModal, AddServiceModal
-│   │   ├── 📂 Layout/                # Header, Sidebar
-│   │   ├── 📂 Chat/                  # CarmenChat
-│   │   ├── 📂 Login/                 # LoginScreen
-│   │   └── 📂 Modals/                # DocModal
-│   ├── 📂 hooks/                     # Custom Hooks de React
-│   │   ├── useMetrics.ts             # Hook para microservicios
-│   │   ├── useCloudWatchLogs.ts      # Hook para logs
-│   │   └── useAlerts.ts             # Hook para alertas
-│   ├── 📂 services/                  # API services (axios)
-│   │   └── cloudwatchService.ts      # Llamadas a la API
-│   ├── 📂 stores/                    # Zustand stores
-│   │   └── appStore.ts              # Estado UI global
-│   ├── 📂 types/                     # TypeScript interfaces
-│   │   ├── metrics.ts               # Tipos de microservicios
-│   │   └── logs.ts                  # Tipos de logs
-│   ├── 📂 utils/                     # Formatters y constantes
-│   ├── App.tsx                       # Root component con Router
-│   └── main.tsx                      # Entry point
-│
-├── index.html
-├── package.json                      # Dependencies + scripts
-├── vite.config.ts                    # Vite config + proxy a backend
-├── tailwind.config.js                # TailwindCSS config (dark mode)
-├── tsconfig.json
-└── Dockerfile                        # Multi-stage build (Vite → Nginx)
-```
-
----
-
-## 📡 Endpoints del Backend (API)
-
-El Frontend consume los siguientes endpoints:
-
-### Microservicios
+### Backend (`:8000`)
 
 | Endpoint | Método | Descripción |
 |----------|--------|-------------|
-| `/api/services` | GET | Lista todos los microservicios |
-| `/api/services` | POST | Agrega un nuevo microservicio |
+| `/api/services` | GET | Lista microservicios con métricas dinámicas |
+| `/api/services` | POST | Agrega nuevo microservicio al monitoreo |
 | `/api/services/validate` | POST | Valida si un endpoint está disponible |
-| `/api/services/{name}` | DELETE | Elimina un servicio |
+| `/api/services/{name}` | DELETE | Elimina servicio (solo los agregados por usuario) |
+| `/api/logs` | GET | Logs de CloudWatch con filtros (level, service) |
+| `/api/alerts` | GET | Alertas activas |
+| `/api/alerts` | POST | Crear nueva alerta manualmente |
+| `/api/simulator/start` | POST | Inicia generador de tráfico sintético |
+| `/api/simulator/stop` | POST | Detiene el simulador |
+| `/chaos/timeout` | POST | Inyecta error DatabaseTimeoutError |
+| `/chaos/error500` | POST | Inyecta HTTP 500 |
 
-### Logs
-
-| Endpoint | Método | Descripción |
-|----------|--------|-------------|
-| `/api/logs` | GET | Consultar logs (con filtros) |
-| `/api/logs?level=ERROR` | GET | Filtrar por nivel |
-| `/api/logs?service=payment-service` | GET | Filtrar por servicio |
-
-### Alertas
-
-| Endpoint | Método | Descripción |
-|----------|--------|-------------|
-| `/api/alerts` | GET | Obtener alertas activas |
-| `/api/alerts` | POST | Crear nueva alerta |
-
-### Simulador
+### Agente Carmen (`:8001`)
 
 | Endpoint | Método | Descripción |
 |----------|--------|-------------|
-| `/api/simulator/start` | POST | Iniciar generador de tráfico |
-| `/api/simulator/stop` | POST | Detener generador |
-| `/api/simulator/generate-burst` | POST | Generar ráfaga de logs |
+| `/chat` | POST | Chat con Carmen (Bedrock) |
+| `/chat/test` | POST | Verifica conexión Bedrock |
+| `/incidents` | GET | Historial de incidentes de la sesión |
+| `/skills` | GET | Catálogo de skills disponibles |
+| `/webhook/chaos` | POST | Simula fallo desde el Frontend |
 
 ---
 
-## 🔄 Integracion con Backend y Agent
+## 🎨 Design System
 
-```text
-┌─────────────────────────────────────────────────────────────────┐
-│  FLUJO DE INTEGRACION                                            │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                  │
-│  Frontend (localhost:3000)                                       │
-│  └── Consulta Backend via API                                   │
-│      ├── GET /api/services (lista servicios)                    │
-│      ├── POST /api/services (agrega servicio)                   │
-│      ├── GET /api/logs (obtiene logs)                           │
-│      └── GET /api/alerts (obtiene alertas)                      │
-│                                                                  │
-│  Frontend → Agent (localhost:8001)                               │
-│  └── Via proxy /webhook                                         │
-│      └── POST /webhook/chaos (simula fallo)                     │
-│                                                                  │
-│  Backend (localhost:8000)                                        │
-│  └── Genera logs y metricas                                     │
-│      └── Envía a CloudWatch (o genera en memoria)               │
-│                                                                  │
-│  Agent (localhost:8001)                                          │
-│  └── Procesa alertas y retorna diagnosticos                    │
-│                                                                  │
-└─────────────────────────────────────────────────────────────────┘
+```css
+--kiro-bg:      #000000   /* Fondo negro puro */
+--kiro-card:    #121218   /* Tarjetas glassmorphism */
+--kiro-border:  #22222E   /* Bordes sutiles */
+--kiro-purple:  #9147FF   /* Accent — Carmen / Kiro */
+--kiro-success: #10B981   /* Verde — OK / Activo */
+--kiro-warning: #F59E0B   /* Naranja — WARN / Degradado */
+--kiro-danger:  #EF4444   /* Rojo — ERROR / Caído */
 ```
 
 ---
 
-## 🧪 Desarrollo y Pruebas
+## 🗂️ Estructura del Proyecto
 
-### Comandos manuales:
+```
+Frontend/
+├── .kiro/
+│   ├── settings/
+│   │   └── mcp.json              ← aws-docs MCP (uvx)
+│   ├── hooks/
+│   │   ├── type-check-on-save.json
+│   │   ├── lint-on-save.json
+│   │   └── api-contract-check.json
+│   ├── steering/
+│   │   ├── global_steering.md    ← Convenciones React/TS
+│   │   ├── architecture_specs.md ← Diagrama de componentes
+│   │   ├── components.md         ← Spec de componentes
+│   │   ├── hooks_ui.md           ← Custom hooks
+│   │   └── mcp.md                ← Integración con Backend
+│   └── specs/
+│       └── dashboard-sre/
+│           ├── requirements.md
+│           ├── design.md
+│           └── tasks.md
+├── src/
+│   ├── components/
+│   │   ├── Dashboard/            ← DashboardView, MicroserviceCard
+│   │   ├── Logs/                 ← LogsExplorer, LogsHistogram, LogsTable
+│   │   ├── Alerts/               ← AlertsView
+│   │   ├── Chat/                 ← CarmenChat, AttachedDocsPills
+│   │   ├── Layout/               ← Header, Sidebar
+│   │   ├── Login/                ← LoginScreen
+│   │   ├── Modals/               ← DocModal, AddServiceModal
+│   │   ├── Admin/                ← SystemConfigModal, AWSCredentialsModal
+│   │   └── Notifications/        ← NotificationToast
+│   ├── hooks/
+│   │   ├── useMetrics.ts         ← Polling microservicios + alertas
+│   │   └── useCloudWatchLogs.ts  ← Polling logs CloudWatch
+│   ├── services/
+│   │   ├── api.ts                ← Axios instance con interceptors
+│   │   └── cloudwatchService.ts  ← Fetch + fallback mock data
+│   ├── stores/
+│   │   └── appStore.ts           ← Zustand (auth, vista, docLibrary)
+│   └── types/
+│       ├── metrics.ts, logs.ts, alerts.ts, docs.ts
+├── deployment/
+│   ├── amplify.yml               ← CI/CD AWS Amplify
+│   ├── deploy-s3.ps1             ← Deploy manual S3 + CloudFront
+│   └── deploy-s3.sh
+├── Dockerfile                    ← Multi-stage build → Nginx
+├── package.json
+└── vite.config.ts
+```
+
+---
+
+## 🚀 Despliegue
+
+### AWS Amplify (producción actual)
+
+El Frontend está desplegado en **AWS Amplify** con CI/CD automático. Cada push a `main` dispara el pipeline:
+
+```yaml
+# amplify.yml
+build:
+  phases:
+    preBuild: { commands: [npm ci] }
+    build:    { commands: [npm run build] }
+  artifacts:
+    baseDirectory: dist
+    files: ['**/*']
+```
+
+### Docker (alternativa)
+
 ```bash
-# Formatear código
-npm run format
-
-# Pasar linter
-npm run lint
-
-# Correr tests de UI
-npm run test
-
-# Build de produccion
-npm run build
-
-# Preview de produccion
-npm run preview
+docker build -t kiro-frontend:latest .
+docker run -p 80:80 kiro-frontend:latest
 ```
 
 ---
 
-## 🚀 Despliegue (Docker)
-
-El proyecto incluye un `Dockerfile` multietapa (multi-stage) que compila la aplicación con Vite y la sirve usando un servidor Nginx ligero y optimizado para producción.
+## 🧪 Comandos de Desarrollo
 
 ```bash
-# Construir imagen
-docker build -t kiro-frontend-ui .
-
-# Ejecutar contenedor
-docker run -p 80:80 kiro-frontend-ui
+npm run dev       # Modo desarrollo con HMR
+npm run build     # Build de producción
+npm run lint      # ESLint
+npm run preview   # Preview del build
 ```
 
 ---
 
-## 📱 Funcionalidades del UI
-
-### Botones de Actualización
-
-Todas las vistas incluyen botones de refresh para actualización manual:
-
-- **Dashboard**: Botón "Actualizar" con ícono de refresh
-- **Logs**: Botón "Actualizar" + selector de rango temporal
-- **Alerts**: Botón "Actualizar"
-
-### Hora en Tiempo Real
-
-Todas las vistas muestran la hora actual que se actualiza cada segundo.
-
-### Modal de Agregar Servicio
-
-1. Click en "Add Service" en el Dashboard
-2. Ingresar datos del microservicio (nombre, endpoint, URL base)
-3. Validar endpoint (opcional)
-4. Guardar - el servicio aparece automáticamente en el Dashboard
-
----
-
-## 👥 Equipo (DevMasters AWS Team)
+## 👥 Equipo DevMasters AWS Team
 
 <table>
 <tr>
-<td align="center" width="150">
-<sub><b>Ashley Zifrikc Villanueva</b></sub><br />
-<a href="#"><img src="https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white" /></a>
-<a href="#"><img src="https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white" /></a>
-</td>
-<td align="center" width="150">
-<sub><b>Julio Vargas</b></sub><br />
-<a href="#"><img src="https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white" /></a>
-<a href="#"><img src="https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white" /></a>
-</td>
-<td align="center" width="150">
-<sub><b>Jennifer Nicole Solis</b></sub><br />
-<a href="#"><img src="https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white" /></a>
-<a href="#"><img src="https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white" /></a>
-</td>
-<td align="center" width="150">
-<sub><b>Juan Aulla Solis</b></sub><br />
-<a href="#"><img src="https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white" /></a>
-<a href="#"><img src="https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white" /></a>
-</td>
-<td align="center" width="150">
-<sub><b>Jesus</b></sub><br />
-<a href="#"><img src="https://.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white" /></a>
-<a href="#"><img src="https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white" /></a>
-</td>
+<td align="center"><sub><b>Ashley Zifrikc Villanueva</b></sub></td>
+<td align="center"><sub><b>Julio Vargas</b></sub></td>
+<td align="center"><sub><b>Jennifer Nicole Solis</b></sub></td>
+<td align="center"><sub><b>Juan Aulla Solis</b></sub></td>
+<td align="center"><sub><b>Jesus</b></sub></td>
 </tr>
 </table>
 
----
-
-## 📄 Licencia
-
-Este proyecto es desarrollado para la Hackathon.
-
----
-
 <div align="center">
 
-**Desarrollado con ❤️ por DevMasters AWS Team**
+**Desarrollado con ❤️ para el Hackathon Kiro DevMasters AWS 2026**
 
-[![Agent](https://img.shields.io/badge/🔗%20Agent-Repo-blue?style=for-the-badge)](https://github.com/DevMasters-Aws-Team/kiro-sre-Monitor-Agent/)
-[![Backend](https://img.shields.io/badge/🔗%20Backend-Repo-green?style=for-the-badge)](https://github.com/DevMasters-Aws-Team/Backend)
-[![Frontend](https://img.shields.io/badge/🔗%20Frontend-Repo-61DAFB?style=for-the-badge)](https://github.com/DevMasters-Aws-Team/Frontend)
+[![Agent](https://img.shields.io/badge/🔗_Agent-Repo-blue?style=for-the-badge)](https://github.com/DevMasters-Aws-Team/kiro-sre-Monitor-Agent/)
+[![Backend](https://img.shields.io/badge/🔗_Backend-Repo-green?style=for-the-badge)](https://github.com/DevMasters-Aws-Team/Backend)
+[![Frontend](https://img.shields.io/badge/🔗_Frontend-Repo-61DAFB?style=for-the-badge)](https://github.com/DevMasters-Aws-Team/Frontend)
 
 </div>
